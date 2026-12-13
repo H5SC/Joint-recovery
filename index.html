@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a5ab0">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Joint Recovery">
+<meta name="description" content="A free, private daily log for knee and hip replacement recovery: exercise hold timer, CPM, ice, medicines, pain and a PDF report for your therapist. Data stays on your phone.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joint Recovery</title>
+<meta name="claude:search" content="A phone-first recovery tracker for knee replacement rehab. It shows today's progress ring and what to do next, times exercise holds and reps, CPM machine, ice and elliptical sessions, and has a daily health check-in for pain, medicine, swelling, walking, sleep, water, warning signs and food, with nutrition read from a photo of the label. It logs PT visits with knee flex and builds a progress report that downloads as a PDF. Similar to a rehab log, symptom diary or workout timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, large type, readable from a recliner
+   IDEA: the clinic's home-program sheet turned into a phone app with a bottom tab bar
+   PICTURE: today's progress ring and "up next" card; full-screen ring timer
+   COLOUR and TYPE: soft grey ground, white cards, clinic blue lead, coral for hold/pain; Atkinson Hyperlegible
+   LAYOUT: one 680px column of cards, sticky header, fixed bottom navigation */
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f8,#0a1018);--card:light-dark(#fff,#131c28);--soft:light-dark(#edf1f6,#1b2635);--ink:light-dark(#0f1e33,#e9eef5);--mut:light-dark(#5b6b80,#9aaabd);--line:light-dark(#e2e7ee,#243245);--blue:light-dark(#0a5ab0,#6cb0f2);--blueb:light-dark(#e3eefb,#172c46);--coral:light-dark(#d4452c,#f07a62);--ok:light-dark(#18804a,#4cc38a);--okb:light-dark(#e2f4ea,#12301f);--red:light-dark(#b3261e,#ff8a80);--redb:light-dark(#fde8e6,#3a1714);--sh:light-dark(0 1px 2px rgb(15 30 51/.06),0 0 0 transparent)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid transparent;background:var(--soft);padding:0 14px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+textarea{padding:10px 12px;resize:vertical}
+input[type=checkbox]{width:26px;height:26px;min-height:0}
+.pri{background:var(--blue);color:light-dark(#fff,#06121f);font-weight:700}
+.mut{color:var(--mut);font-size:15px}
+.wrap{max-width:680px;margin:0 auto;padding:0 14px 110px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0;box-shadow:var(--sh)}
+.card>h2{font-size:19px;line-height:1.25;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card>h2 small{font-size:14px;color:var(--mut);font-weight:400}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.full{grid-column:1/-1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:8;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+header .in{max-width:680px;margin:0 auto;padding:12px 14px 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{font-size:26px;line-height:1.1;margin:0}
+.icon{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+.bnav .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.bnav button{background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--mut);min-height:56px;padding:0}
+.bnav button[aria-current=page]{color:var(--blue);font-weight:700}
+</style>
+<header><div class="in"><div><div class="mut" id="hdate">Loading…</div><h1 id="htitle">Joint Recovery</h1></div>
+<button class="icon" data-act="tab" data-v="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button></div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.hring{position:relative;width:108px;height:108px}
+.hring svg{width:100%;height:100%}
+.hring b{position:absolute;inset:0;display:grid;place-items:center;font-size:28px}
+.next{background:var(--blueb);border-radius:16px;padding:12px 14px;margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.next .t{font-size:20px;font-weight:700;color:var(--blue)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{background:var(--soft);border-radius:999px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.pill.ok{background:var(--okb);color:var(--ok);font-weight:700}
+.alert{background:var(--redb);color:var(--red);border-radius:16px;padding:12px 14px;margin:12px 0;font-weight:700}
+.alert p{margin:4px 0 0;font-weight:400;color:var(--ink)}
+.cpmdeg{font-size:44px;font-weight:700;line-height:1;color:var(--blue)}
+.sess{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.tile{background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.tile b{font-size:15px}.tile .st{font-size:15px;color:var(--mut);white-space:nowrap}
+.tile.done{background:var(--okb)}.tile.done .st{color:var(--ok);font-weight:700}
+.tile button{background:var(--card)}.tile button.pri{background:var(--blue)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.bar{grid-column:1/-1;height:8px;border-radius:8px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:8px}
+.bar i.full{background:var(--ok)}
+.cnt{font-weight:700;white-space:nowrap;color:var(--ink)}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sched time{font-size:18px;font-weight:700;white-space:nowrap;text-align:right;line-height:44px}
+.sched li.now time{color:var(--coral)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px}
+.chip.ok{background:var(--okb);color:var(--ok);font-weight:700}
+.chip.cp{background:var(--blueb)}
+.list{list-style:none;padding:0;margin:8px 0 0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.list li span{white-space:pre-wrap}
+.list button{min-height:40px;font-size:14px;padding:0 10px;flex:none}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;list-style-position:inside}
+@media(max-width:420px){.sched li{grid-template-columns:70px minmax(0,1fr)}.sched time{font-size:16px}header h1{font-size:22px}}
+</style>
+<main class="wrap" id="v-today"></main>
+
+<style>
+.dstrip{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.dstrip input{text-align:center;font-weight:700;background:var(--card)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#06121f);font-weight:700}
+.pain{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pain button{padding:0;font-weight:700;font-size:18px}
+.pain button[aria-pressed=true]{background:var(--coral);color:#fff}
+.yn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:16px}
+.yn .seg button{min-width:58px}
+.yn .seg button.yes[aria-pressed=true]{background:var(--red);color:#fff}
+.yn .seg button.no[aria-pressed=true]{background:var(--ok);color:#fff}
+.ctr{display:grid;grid-template-columns:minmax(0,1fr) 48px 60px 48px;gap:8px;align-items:center;padding:6px 0}
+.ctr output{text-align:center;font-size:24px;font-weight:700}
+.ctr button{padding:0;font-size:22px}
+.tot{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;margin-top:8px}
+.tot b{font-size:18px}
+.scan{display:flex;gap:8px;flex-wrap:wrap}
+.scan label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer}
+</style>
+<section class="wrap" id="v-health" hidden></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--soft);border-radius:14px;padding:12px;display:flex;flex-direction:column}
+.big2{font-size:clamp(26px,8vw,38px);font-weight:700;line-height:1.1;color:var(--blue)}
+.cols{display:flex;gap:6px;align-items:flex-end;padding-bottom:4px;overflow-x:auto}
+.col{flex:0 0 44px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.cb{height:120px;width:26px;background:var(--soft);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}
+.cb i{display:block;width:100%;background:var(--blue);border-radius:8px}
+.cb i.full{background:var(--ok)}.cb i.hot{background:var(--coral)}
+.pv{font-size:13px;font-weight:700;white-space:nowrap}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{font-size:13px;color:var(--mut)}
+.tbl td.hit{color:var(--ok);font-weight:700}.tbl td.warn{color:var(--red);font-weight:700}
+.fbar{display:inline-block;height:10px;border-radius:5px;background:var(--blue);vertical-align:middle;margin-left:8px}
+.day{padding:12px 0;border-top:1px solid var(--line)}
+.day h3{margin:0 0 4px;font-size:17px}
+.mini{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+.mini span{white-space:nowrap}.mini .hit{color:var(--ok);font-weight:700}
+.plist{list-style:none;padding:0;margin:0}
+.plist li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.plist li>div:last-child{display:flex;gap:6px;flex-shrink:0;align-items:flex-start}
+</style>
+<section class="wrap" id="v-visits" hidden></section>
+<section class="wrap" id="v-progress" hidden></section>
+
+<style>
+.set{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.set input[type=checkbox]{justify-self:end}
+.exg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.exg label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+.exg input{padding:0 6px}
+@media(max-width:480px){.exg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section class="wrap" id="v-settings" hidden></section>
+<section class="wrap" id="v-setup" hidden></section>
+
+<nav class="bnav" aria-label="Sections"><div class="in">
+<button data-act="tab" data-v="today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Today</button>
+<button data-act="tab" data-v="health"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Health</button>
+<button data-act="tab" data-v="visits"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Care</button>
+<button data-act="tab" data-v="progress"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg>Progress</button>
+</div></nav>
+
+<style>
+#timer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;overflow:auto;padding:16px max(16px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom))}
+#timer[hidden]{display:none}
+.tin{max-width:560px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;flex:1}
+.ttop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ttop h2{margin:0;font-size:24px}
+.ring{position:relative;width:min(78vw,340px);aspect-ratio:1;margin:8px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ph{font-size:30px;font-weight:700}
+.sec{font-size:clamp(72px,24vw,120px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.rep{font-size:20px;color:var(--mut)}
+#timer.hold .ph,#timer.hold .sec{color:var(--coral)}
+#timer.rest .ph,#timer.rest .sec,#timer.ready .ph,#timer.ready .sec{color:var(--blue)}
+.step{display:grid;grid-template-columns:minmax(0,1fr) 56px 70px 56px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.step output{text-align:center;font-size:26px;font-weight:700}
+.step button{font-size:24px;padding:0}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
+.ctl button,.big{min-height:60px;font-size:19px}
+.how{background:var(--card);border-radius:14px;padding:12px 14px;margin:0}
+</style>
+<div id="timer" hidden role="dialog" aria-modal="true" aria-label="Exercise timer"><div class="tin" id="tin"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const between=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const fmtDate=k=>parse(k).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+const fmtShort=k=>parse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const tm=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad(s%60)};
+const rng=a=>a[0]==a[1]?String(a[0]):a[0]+'–'+a[1];
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const r1=v=>Math.round(v*10)/10;
+
+const HOSTED=!!(window.claude&&window.claude.use);
+const STARTER=[
+{id:'ankle',name:'Long Sitting Ankle Pumps',short:'Ankle pumps',reps:[20,20],hold:[4,4],daily:[8,10],how:'Sit upright on the floor, legs straight. Slowly pump your ankles, bending your feet back and forward. Keep the rest of your legs relaxed.'},
+{id:'quad',name:'Long Sitting Quad Set',short:'Quad sets',reps:[12,25],hold:[7,8],daily:[4,5],how:'Sit upright, one leg straight with a towel under the knee, other knee bent. Straighten the leg, pushing the knee toward the floor, and hold. Keep your back straight.'},
+{id:'hip',name:'Supine Hip Adduction Isometric with Ball',short:'Ball squeeze',reps:[12,25],hold:[5,5],daily:[2,2],how:'Lie on your back, knees bent to your tolerance, feet on the floor, a soft ball between the knees. Squeeze the knees into the ball, then release. Keep your back flat.'},
+{id:'calf',name:'Long Sitting Calf Stretch with Strap',short:'Calf stretch',reps:[7,8],hold:[15,20],daily:[3,4],how:'Sit with one foot stretched out, other knee bent, a strap around the foot. Slowly pull the foot toward you until you feel a calf stretch. Keep the knee straight.'},
+{id:'heel',name:'Sitting Heel Slide with Towel',short:'Heel slides',reps:[12,20],hold:[7,7],daily:[2,3],how:'Sit with knees straight, a towel looped around one foot, ends in both hands. Use the towel to gently bend the knee until you feel a stretch. Hold, then slide the heel forward to the start. Keep the leg from rotating in or out.'}];
+let SURGERY=key(new Date()),PRIOR=[],EX=[],SCHED=[],ICE={pack:'Ice pack'};
+const WARN=[['fever','Fever or chills','Fever'],['wound','Redness, warmth or drainage at the incision','Incision'],['calf','New or worse calf pain, swelling or tenderness','Calf'],['knee','Sudden jump in pain or swelling at the surgery site that rest, ice and medicine don\'t ease','Surgery site'],['chest','Chest pain or trouble breathing','Chest']];
+const SW=['None','Mild','Moderate','Severe'];
+const AIDS=['Walker','Cane','Crutches','None'];
+const PCTX=['Resting','Before exercise','After exercise','After PT','Night'];
+const FOODF=[['cal','Calories',''],['pro','Protein','g'],['carb','Carbs','g'],['fat','Fat','g'],['fib','Fiber','g'],['sug','Sugar','g'],['sod','Sodium','mg']];
+const PROC={knee:'Knee replacement',hip:'Hip replacement',other:'Joint surgery'};
+const MSL={common:['Home from the hospital','Staples or stitches out','First outpatient PT visit','Walking with a walker','Walking with a cane','Walking without an aid','Stairs, one foot per step'],
+  knee:['Bending to 90°','Bending to 110°','Straightening fully (0°)'],hip:['Putting on socks and shoes on your own','Getting in and out of a car on your own'],end:['Driving again','Back to work']};
+const msDefaults=j=>[...MSL.common,...(MSL[j]||[]),...MSL.end].map((label,i)=>({id:'m'+i,label,date:null}));
+const APPT_T=['Surgeon','Physical therapy','Primary care','Other'];
+const DEF={setup:false,surgery:'',joint:'knee',side:'',patient:'',ptClinic:'',ptName:'',start:'09:00',end:'20:30',iceLen:30,iceGr:false,iceNames:{gr:'Cold therapy machine',pack:'Ice pack'},cardioOn:false,cardioName:'Bike or elliptical',ellTarget:5,ellFrom:'',cpmOn:false,cpmStart:'',cpmDeg:45,cpmInc:5,cpmMax:'',cpmN:4,cpmMin:60,rest:3,ready:5,sound:true,voice:true,remind:true,surgeonPhone:'',program:[],prior:[],ms:[],appts:[],qs:[],meds:[],ex:{},pref:{}};
+const SEED_PT={};
+const hm=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return (h||0)*60+(m||0)};
+const CN=()=>S.cardioName||'Cardio';
+function buildSched(){const st=hm(S.start||'09:00'),en=Math.max(st+120,hm(S.end||'20:30')),items=[],win=[];
+  if(S.cpmOn){const n=Math.max(0,Math.min(8,+S.cpmN||0)),len=+S.cpmMin||60,a=st+30,b=Math.max(a,en-len-60);for(let i=0;i<n;i++){const m=n==1?a:Math.round((a+(b-a)*i/(n-1))/15)*15;items.push({m,cpm:i});win.push([m-10,m+len+10])}}
+  const N=Math.min(12,Math.max(0,...EX.map(e=>+E(e.id).daily[0]||0)));if(!N)return items;
+  const cand=[];for(let m=st;m<=en;m+=15)if(!win.some(([x,y])=>m>x-15&&m<y))cand.push(m);if(!cand.length)cand.push(st);
+  const bl=[];for(let j=0;j<N;j++){const m=cand[Math.round(j*(cand.length-1)/Math.max(1,N-1))];if(!bl.some(x=>x.m==m))bl.push({m,k:'b'+j,ex:[]})}
+  EX.forEach(e=>{const d=Math.min(bl.length,+E(e.id).daily[0]||0);for(let j=0;j<d;j++){const b=bl[d==1?0:Math.round(j*(bl.length-1)/(d-1))];if(!b.ex.includes(e.id))b.ex.push(e.id)}});
+  return [...items,...bl.filter(b=>b.ex.length)].sort((x,y)=>x.m-y.m)}
+function applyProfile(){SURGERY=S.surgery||key(new Date());PRIOR=S.prior||[];EX=(S.program||[]).filter(e=>e&&e.id);ICE={};if(S.iceGr)ICE.gr=(S.iceNames&&S.iceNames.gr)||'Cold therapy machine';ICE.pack=(S.iceNames&&S.iceNames.pack)||'Ice pack';SCHED=buildSched()}
+function migrate(){if(S.setup)return false;const has=Object.keys(days).some(k=>hasData(days[k]))||(S.meds||[]).length;if(!has)return false;
+  Object.assign(S,{setup:true,legacy:true,surgery:'2026-12-04',joint:'knee',cpmOn:true,cpmStart:S.cpmStart||'2026-12-07',iceGr:true,iceNames:{gr:'Game Ready',pack:'Ice pack'},cardioOn:true,cardioName:'Elliptical',ellFrom:S.ellFrom||'2026-12-12',ptClinic:S.ptClinic||'ATI Physical Therapy',ptName:S.ptName||'Bryan Cook',prior:[{date:'2026-12-07',hrs:2,deg:45},{date:'2026-12-08',hrs:3,deg:50}]});
+  S.program=STARTER.map(e=>({...e,...((S.ex||{})[e.id]||{})}));S.ex={};if(!(S.ms||[]).length)S.ms=msDefaults('knee');
+  [['2026-12-07',{mins:60,note:'First visit'}],['2026-12-10',{mins:60,flex:99}]].forEach(([k,p])=>{const d=dayOf(k);if(d.pt===undefined){d.pt=p;saveK(k)}});
+  save('settings');return true}
+
+let S=structuredClone(DEF),days={},today=key(new Date()),view='today',col=null,LS=null;
+let loaded=!HOSTED,apptForm=null,impBk=null,photos=[],viewPhoto=null,reminded={};
+let T=null,hd=today,noteDraft='',noteTime='',iceOpen=false,ptEdit=null,painSel=null,painCtx='Resting',food=null,foodMsg='',canScan=null,walkAid='Walker';
+const E=id=>({...(EX.find(e=>e.id==id)||{id,name:'Removed exercise',short:'Removed exercise',reps:[0,0],hold:[0,0],daily:[0,0],how:''}),...((S.ex||{})[id]||{})});
+const dayOf=k=>days[k]||(days[k]={date:k,sets:[],cpm:[]});
+const D=()=>{today=key(new Date());return dayOf(today)};
+const cnt=(d,id)=>(d&&d.sets||[]).filter(s=>s.ex==id).length;
+const slotDone=(d,slot)=>(d.sets||[]).some(s=>s.slot==slot);
+function target(k){const n=between(S.cpmStart,k);if(n<0)return null;let v=+S.cpmDeg+n*+S.cpmInc;if(S.cpmMax!==''&&+S.cpmMax>0)v=Math.min(v,+S.cpmMax);return v}
+const shift=()=>0;
+const clock=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mi=m%60;return ((h%12)||12)+':'+pad(mi)+(h<12?' AM':' PM')};
+const ntime=n=>n.noTime?'':'<b>'+tm(n.at)+'</b> · ';
+const ellSecs=x=>((x.end||x.pausedAt||Date.now())-x.start-(x.pausedMs||0))/1000;
+const ellMin=d=>Math.round(((d&&d.ell)||[]).filter(x=>x.end).reduce((a,x)=>a+ellSecs(x),0)/60);
+const ellOn=k=>!!S.cardioOn&&k>=(S.ellFrom||SURGERY);
+const cpmLeft=c=>(c.start+S.cpmMin*6e4+(c.pausedMs||0)-(c.pausedAt||Date.now()))/1000;
+const VT0=['Physical therapy','Laser therapy','Doctor visit'];
+const vtypes=()=>[...new Set([...VT0,...(S.vtypes||[])])];
+const visitsOf=k=>{const d=days[k];if(d&&Array.isArray(d.ptv))return d.ptv;const p=d&&d.pt!==undefined?d.pt:(SEED_PT[k]||null);return p?[{type:'Physical therapy',...p}]:[]};
+const setVisits=(k,L)=>{const d=dayOf(k);d.ptv=L;d.pt=null;saveK(k)};
+const ptKeys=()=>[...new Set([...Object.keys(days),...Object.keys(SEED_PT)])].filter(k=>visitsOf(k).length).sort();
+const allVisits=()=>ptKeys().flatMap(k=>visitsOf(k).map((v,i)=>({...v,k,i})));
+const ptOf=k=>{const L=visitsOf(k);return L.find(v=>v.flex!=null)||L[0]||null};
+const iceMin=(d,t)=>Math.round(((d&&d.ice)||[]).filter(x=>x.type==t&&x.end).reduce((a,x)=>a+(x.end-x.start),0)/6e4);
+const typing=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select'))};
+function stamp(k,t){if(t){const [h,m]=t.split(':').map(Number),dt=parse(k);dt.setHours(h,m);return {at:+dt}}if(k==today)return {at:Date.now()};const dt=parse(k);dt.setHours(12);return {at:+dt,noTime:true}}
+function setStatus(t){const el=$('#status');if(el)el.textContent=t;statusText=t}
+let statusText='';
+
+/* ---------- storage: account db when available, this device as backup ---------- */
+try{LS=window.localStorage}catch(e){}
+try{const v=LS&&JSON.parse(LS.getItem('pt-knee-v1')||'null');if(v){S={...DEF,...v.S};days=v.days||{}}}catch(e){}
+const pending=new Set();let writing=false,wt=null;
+function save(id){try{LS&&LS.setItem('pt-knee-v1',JSON.stringify({S,days}))}catch(e){}if(!col)return;pending.add(id);clearTimeout(wt);wt=setTimeout(flush,700)}
+async function flush(){if(writing||!col)return;writing=true;try{while(pending.size){const id=[...pending][0];pending.delete(id);const data=id=='settings'?S:days[id.slice(2)];if(data)await col.doc(id).set(JSON.parse(JSON.stringify(data)))}setStatus('Saved to your account.')}catch(e){setStatus('Could not reach your account; saved on this device.')}writing=false;if(pending.size)flush()}
+const saveK=k=>save('d-'+k);
+const saveDay=()=>saveK(D().date);
+const hasData=d=>d&&(d.sets.length||d.cpm.length||['notes','ice','ell','pain','meds','walk','food'].some(f=>(d[f]||[]).length)||d.pt!==undefined||(d.ptv||[]).length||d.swell||d.sleep||d.warn||d.bm||d.water);
+migrate();applyProfile();
+(async()=>{
+  if(!window.claude||!claude.use){setStatus('Saved on this device.');return}
+  const to=setTimeout(()=>{setStatus('Saved on this device.');if(!loaded){loaded=true;render()}},10000);
+  try{
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u){clearTimeout(to);setStatus('Saved on this device.');loaded=true;render();return}
+    const c=d.collection('data/users/'+await u.id());
+    const snap=await c.get();clearTimeout(to);
+    const seen=new Set();
+    for(const s of snap.docs){const id=s.id||(s.ref&&s.ref.id);const v=structuredClone(s.data());seen.add(id);
+      if(id=='settings')S={...DEF,...v};else if(id&&id.startsWith('d-'))days[id.slice(2)]=v}
+    col=c;
+    if(!(snap.metadata&&snap.metadata.fromCache)){for(const k in days)if(!seen.has('d-'+k)&&hasData(days[k]))save('d-'+k)}
+    migrate();applyProfile();loaded=true;setStatus('Saved to your account.');if(!typing())render();gAuto();
+  }catch(e){clearTimeout(to);setStatus('Saved on this device.');loaded=true;render()}
+})();
+(async()=>{try{if(!window.claude||!claude.use){canScan=false;return}const s=await claude.use('sample');if(!s){canScan=false}else{const l=await s.limits();canScan=!!(l&&l.images)}}catch(e){canScan=false}if(view=='health'&&!typing())render()})();
+
+/* ---------- Garmin via the athletedata connector ---------- */
+let gMsg='',gBusy=false;
+const garr=p=>{if(typeof p=='string'){try{p=JSON.parse(p)}catch(e){return []}}return Array.isArray(p)?p:(p&&(p.records||p.data||p.items||p.days))||[]};
+const hhmm=s=>{const [h,m]=String(s).split(':').map(Number);return isNaN(h)?String(s):clock(h*60+(m||0))};
+async function gSync(quiet){
+  if(gBusy)return;gBusy=true;if(!quiet){gMsg='Syncing with Garmin…';if(view=='health'&&!typing())render()}
+  try{const mcp=window.claude&&claude.use?await claude.use('mcp'):null;if(!mcp)throw {code:'not_granted'};
+    let st=S.gLast?key(new Date(S.gLast-3*864e5)):SURGERY;if(st<SURGERY)st=SURGERY;
+    const touched=new Set();let nS=0,nD=0;
+    for(let a=parse(st);key(a)<=today;a.setDate(a.getDate()+7)){
+      const s=key(a),e2=new Date(a);e2.setDate(e2.getDate()+6);const e=key(e2)>today?today:key(e2);
+      const [sl,ds]=await Promise.all([mcp.callTool('athletedata','garmin_get_sleep',{start_date:s,end_date:e}),mcp.callTool('athletedata','garmin_get_daily_summaries',{start_date:s,end_date:e})]);
+      const best={};garr(sl.payload).forEach(r=>{if(!r||r.superseded_by_longer_record||!r.calendarDate||!(+r.durationInSeconds>0))return;if(!best[r.calendarDate]||+r.durationInSeconds>+best[r.calendarDate].durationInSeconds)best[r.calendarDate]=r});
+      for(const k in best){if(k<SURGERY||k>today)continue;const sp=dayOf(k).sleep||(dayOf(k).sleep={}),h=r1(+best[k].durationInSeconds/3600);nS++;
+        if((sp.h==null||sp.src=='garmin')&&sp.h!==h){sp.h=h;sp.src='garmin';touched.add(k)}}
+      garr(ds.payload).forEach(r=>{const k=r&&r.calendarDate;if(!k||k<SURGERY||k>today||r.steps==null)return;nD++;const d=dayOf(k),g={n:+r.steps,partial:!!r.is_partial_day,asOf:r.counted_until_local||null};
+        if(!d.gsteps||d.gsteps.n!==g.n||d.gsteps.partial!==g.partial||d.gsteps.asOf!==g.asOf){d.gsteps=g;touched.add(k)}});
+    }
+    touched.forEach(k=>saveK(k));S.gLast=Date.now();save('settings');
+    gMsg=nS||nD?`Synced ${nS} night${nS==1?'':'s'} of sleep and ${nD} day${nD==1?'':'s'} of steps.`:'Garmin had no sleep or steps for these days yet. Sync your watch in Garmin Connect, then try again.'}
+  catch(e){const c=e&&e.code;
+    gMsg=c=='server_not_connected'||c=='selection_required'?'athletedata isn\'t connected. Check claude.ai Settings → Connectors.':c=='needs_reauth'?'Reconnect athletedata in claude.ai Settings → Connectors.':c=='not_in_manifest'||c=='approval_required'?'Garmin sync needs your permission. Tap Sync and choose Allow.':c=='blocked_by_policy'?'Garmin sync isn\'t available for your account here.':c=='not_granted'||c=='capability_disabled'||c=='held_export'?'Garmin sync isn\'t available in this view. Open the tracker in the Claude app or on claude.ai.':c=='tool_error'?'athletedata couldn\'t return the data. Check that Garmin is connected and your plan is active on athletedata.':c=='server_unavailable'||c=='upstream_error'?'athletedata didn\'t respond. Try again in a minute.':'Garmin sync failed ('+(c||'error')+').';
+    if(quiet&&c!='needs_reauth'&&c!='server_not_connected')gMsg=''}
+  gBusy=false;if(!typing()&&!T)render()}
+let imp=null,impMsg='',impBusy=false;
+async function importShots(files){
+  if(!files.length||impBusy)return;impBusy=true;imp=null;impMsg='Reading '+files.length+' screenshot'+(files.length==1?'':'s')+'… this can take a minute or two.';render();
+  try{const s=await claude.use('sample');if(!s)throw {code:'not_granted'};
+    const lim=await s.limits().catch(()=>null),per=Math.max(1,Math.min(lim&&lim.images?lim.images.maxCount:1,6)),rows={};
+    const P=`These are screenshots from the Garmin Connect app. Today is ${today}; surgery was ${SURGERY}. Extract every day you can read clearly of (a) total sleep time and (b) step count. Dates: if a screenshot leaves out the year, use the year that puts the date between ${SURGERY} and ${today}. For sleep, use the date Garmin shows for that sleep record (Garmin labels a night by the morning you woke up; if a range like "Dec 4 - Dec 5" is shown, use the later date). Give total time asleep (not time in bed) in decimal hours, e.g. 7h 45m = 7.75. Only include numbers printed on screen; never estimate from bar heights in a chart. Reply with only JSON: {"days":[{"date":"YYYY-MM-DD","sleepHours":number|null,"steps":number|null}]}. If no sleep or step numbers are visible, reply {"days":[]}.`;
+    for(let i=0;i<files.length;i+=per){if(files.length>per)impMsg='Reading screenshots '+(i+1)+'–'+Math.min(files.length,i+per)+' of '+files.length+'…',render();
+      const r=await s.json(P,{images:files.slice(i,i+per)});
+      ((r&&r.days)||[]).forEach(x=>{const k=String(x&&x.date||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return;const o=rows[k]||(rows[k]={date:k,h:null,steps:null});
+        const h=num(x.sleepHours),st=num(x.steps);if(h!=null&&h>0&&h<24)o.h=r1(h);if(st!=null&&st>=0)o.steps=Math.round(st)})}
+    imp=Object.values(rows).sort((a,b)=>a.date<b.date?-1:1);
+    impMsg=imp.length?'Check each row against your screenshots and fix anything that\'s off, then save. Rows outside '+fmtShort(SURGERY)+' to today are skipped.':'I couldn\'t read any sleep or step numbers in those screenshots. Try the screen for a single night, with the date and total sleep visible.';if(!imp.length)imp=null}
+  catch(e){const c=e&&e.code;impMsg=c=='not_granted'||c=='sampling_disabled'||c=='images_unavailable'?'Reading screenshots is turned off for this app. You can type the numbers into the Sleep card instead.':c=='rate_limited'?'Too many requests just now. Try again in a bit.':c=='image_rejected'?'One of those images couldn\'t be used. Try PNG or JPEG screenshots.':'Couldn\'t read the screenshots this time. Try again, or fewer at once.'}
+  impBusy=false;if(view=='health')render()}
+const gAuto=()=>{if(S.gLast&&Date.now()-S.gLast>30*6e4)gSync(true)};
+
+/* ---------- sound, voice, vibration, screen wake ---------- */
+let AC=null,WL=null;
+function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function beep(f,ms,vol=.3){if(!S.sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+ms/1000);o.start(t);o.stop(t+ms/1000+.05)}catch(e){}}
+function say(w){if(!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);speechSynthesis.speak(u)}catch(e){}}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+async function wake(){try{WL=await navigator.wakeLock.request('screen')}catch(e){}}
+function sleepLock(){try{WL&&WL.release()}catch(e){}WL=null}
+function chime(msg){beep(660,300);setTimeout(()=>beep(990,500),350);buzz([300,150,300]);say(msg)}
+
+/* ---------- scoring ---------- */
+const pc=v=>Math.round(v*100)+'%';
+const md=k=>{const d=parse(k);return (d.getMonth()+1)+'/'+d.getDate()};
+const monday=k=>{const d=parse(k);d.setDate(d.getDate()-(d.getDay()+6)%7);return key(d)};
+function dayScore(k){const d=days[k],per={};let sum=0;EX.forEach(b=>{const e=E(b.id),c=cnt(d,b.id),p=e.daily[0]?Math.min(1,c/e.daily[0]):1;per[b.id]={c,p};sum+=p});let n=EX.length;if(ellOn(k)){const m=ellMin(d),t=+S.ellTarget||5;per.ell={c:m,p:Math.min(1,m/t)};sum+=per.ell.p;n++}return {per,total:sum/n,met:Object.values(per).filter(x=>x.p>=1).length,n}}
+function hOf(k){const d=days[k];if(!d)return null;const p=(d.pain||[]).map(x=>x.v),fd=d.food||[],fs=f=>fd.reduce((a,x)=>a+(+x[f]||0)*(+x.serv||1),0);
+  return {pa:p.length?r1(p.reduce((a,b)=>a+b,0)/p.length):null,pm:p.length?Math.max(...p):null,sw:d.swell&&d.swell.r!=null?d.swell.r:null,inch:d.swell?d.swell.inch:null,
+    walk:(d.walk||[]).reduce((a,x)=>a+(+x.mins||0),0),steps:d.gsteps?d.gsteps.n:(d.walk||[]).reduce((a,x)=>a+(+x.steps||0),0),sleep:d.sleep&&d.sleep.h!=null?d.sleep.h:null,wakes:d.sleep?d.sleep.w:null,
+    water:d.water||0,bm:d.bm||0,meds:(d.meds||[]).length,cal:Math.round(fs('cal')),pro:Math.round(fs('pro')),fib:Math.round(fs('fib')),sod:Math.round(fs('sod')),nfood:fd.length,
+    warn:WARN.filter(w=>d.warn&&d.warn[w[0]]===true).map(w=>w[2])}}
+const hasHealth=d=>d&&(['pain','meds','walk','food'].some(f=>(d[f]||[]).length)||d.swell||d.sleep||d.warn||d.bm||d.water||d.gsteps);
+
+/* ---------- views ---------- */
+function render(){
+  const d=D(),pod=between(SURGERY,today);
+  if(hd>today)hd=today;
+  $('#hdate').textContent=fmtDate(today);
+  $('#htitle').textContent=!S.setup?'Joint Recovery':pod>0?'Day '+pod+' after surgery':pod==0?'Surgery day':'Joint Recovery';
+  if(!S.setup){if(!loaded){['today','health','visits','progress','settings','setup'].forEach(v=>$('#v-'+v).hidden=v!='today');$('#v-today').innerHTML='<div class="card"><p class="mut">Loading your data…</p></div>';return}view='setup'}else if(view=='setup')view='today';
+  $('.bnav').hidden=view=='setup';$('header .icon').hidden=view=='setup';
+  document.querySelectorAll('.bnav button').forEach(b=>b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  ['today','health','visits','progress','settings','setup'].forEach(v=>$('#v-'+v).hidden=v!=view);
+  ({today:()=>rToday(d),health:rHealth,visits:rVisits,progress:rProgress,settings:rSettings,setup:rSetup})[view]();
+}
+function alertHTML(d){const w=d&&d.warn;if(!w)return '';if(w.chest)return `<div class="alert" role="alert">Call 911 now.<p>Chest pain or trouble breathing after surgery can mean a blood clot in the lungs.</p></div>`;
+  const y=WARN.filter(x=>w[x[0]]===true);if(!y.length)return '';return `<div class="alert" role="alert">Call your surgeon's office today.<p>You marked: ${y.map(x=>esc(x[2].toLowerCase())).join(', ')}.${S.surgeonPhone?' Office: '+esc(S.surgeonPhone)+'.':' Add their number in Settings to see it here.'}</p></div>`}
+function nextUp(d){const sh=shift(),nowM=new Date().getHours()*60+new Date().getMinutes();
+  const undone=SCHED.filter(s=>s.cpm!=null?!(d.cpm[s.cpm]||{}).done:s.ex.some(id=>!slotDone(d,s.k+'-'+id)));
+  return undone.find(s=>s.m+sh>=nowM-45)||undone[0]||null}
+function tileHTML(d,i){
+  const c=d.cpm[i]||{},mins=+S.cpmMin;
+  if(c.done)return `<div class="tile done"><b>Session ${i+1}</b><span class="st">✓ Done · ${esc(c.deg)}°</span><button data-act="cpmUndo" data-i="${i}">Undo</button></div>`;
+  if(c.start&&c.pausedAt)return `<div class="tile"><b>Session ${i+1}</b><span class="st" style="color:var(--coral);font-weight:700">Paused · ${mmss(cpmLeft(c))} left</span><button class="pri" data-act="cpmResume" data-i="${i}">Resume</button><button data-act="cpmDone" data-i="${i}">Finish now</button></div>`;
+  if(c.start)return `<div class="tile"><b>Session ${i+1}</b><span class="st" id="cl${i}">${mmss(cpmLeft(c))} left</span><button data-act="cpmPause" data-i="${i}">Pause</button><button data-act="cpmDone" data-i="${i}">Finish now</button></div>`;
+  return `<div class="tile"><b>Session ${i+1}</b><span class="st">${mins} min</span><button class="pri" data-act="cpmStart" data-i="${i}">Start</button></div>`;
+}
+function rToday(d){
+  const sc=dayScore(today),tg=target(today),deg=d.deg??tg??'',n=+S.cpmN,done=d.cpm.filter(c=>c&&c.done).length,sh=shift();
+  const nowM=new Date().getHours()*60+new Date().getMinutes(),nu=nextUp(d);
+  const nowIdx=SCHED.findIndex((s,i)=>nowM<(SCHED[i+1]?SCHED[i+1].m+sh:1440)&&nowM>=s.m+sh-30);
+  const iceTot=iceMin(d,'gr')+iceMin(d,'pack'),C=263.9;
+  if(!SCHED.length)return void($('#v-today').innerHTML=`${alertHTML(d)}<div class="card"><h2>Welcome</h2><p>Add your PT's exercises${S.cpmOn?'':' (and a CPM machine if you use one)'} in Settings and your day will fill in here.</p><button class="pri" data-act="tab" data-v="settings" data-go="prog">Set up exercises</button></div>${medNextHTML(d)?'<div class="card">'+medNextHTML(d)+'</div>':''}${apptNextHTML()?'<div class="card">'+apptNextHTML()+'</div>':''}`);
+  const nuHTML=nu?`<div class="next"><div><div class="mut">Up next · ${clock(nu.m+sh)}</div><div class="t">${nu.cpm!=null?'CPM session '+(nu.cpm+1):nu.ex.filter(id=>!slotDone(d,nu.k+'-'+id)).map(id=>esc(E(id).short)).join(', ')}</div></div>${nu.cpm!=null?`<button class="pri" data-act="cpmJump">Go to CPM</button>`:`<button class="pri" data-act="open" data-ex="${nu.ex.find(id=>!slotDone(d,nu.k+'-'+id))}" data-slot="${nu.k}-${nu.ex.find(id=>!slotDone(d,nu.k+'-'+id))}">Start</button>`}</div>`:`<div class="next"><div class="t">Everything on today's schedule is done.</div></div>`;
+  $('#v-today').innerHTML=`${alertHTML(d)}
+  <div class="card"><div class="hero"><div class="hring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--soft)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="${sc.total>=1?'var(--ok)':'var(--blue)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-sc.total)).toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b>${pc(sc.total)}</b></div>
+  <div><div style="font-size:20px;font-weight:700;line-height:1.2">${sc.met} of ${sc.n} exercise goals met</div>
+  <div class="pills">${S.cpmOn?`<span class="pill ${done>=n?'ok':''}">CPM ${done}/${n}</span>`:''}<span class="pill">Ice ${iceTot} min</span>${S.cardioOn?`<span class="pill ${ellMin(d)>=+S.ellTarget?'ok':''}">${esc(CN())} ${ellMin(d)}/${S.ellTarget} min</span>`:''}</div></div></div>${nuHTML}${medNextHTML(d)}${apptNextHTML()}</div>
+
+  ${S.cpmOn?`<div class="card" id="cpmCard"><h2>CPM machine <small>${done} of ${n} sessions</small></h2>
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap"><div><div class="mut">Today's target</div><div class="cpmdeg">${tg??'—'}°</div></div>
+  <label class="f" style="width:150px">Flex you actually set<input id="degIn" type="number" inputmode="numeric" value="${esc(deg)}"></label></div>
+  <div class="sess">${Array.from({length:n},(_,i)=>tileHTML(d,i)).join('')}</div></div>`:''}
+
+  <div class="card"><h2>Exercises <small>${EX.length?'tap ＋ Set to open the timer':''}</small></h2>
+  ${EX.length?'':'<p class="mut" style="margin-top:0">No exercises yet. Add the ones from your PT\'s home program in Settings.</p><button class="pri" data-act="tab" data-v="settings" data-go="prog">Add exercises</button>'}
+  ${EX.map(b=>{const e=E(b.id),c=cnt(d,b.id),pct=Math.min(100,c/e.daily[1]*100);return `<div class="row"><div><b>${esc(e.short)}</b><div class="mut">${rng(e.reps)} reps · ${rng(e.hold)}s hold · <span class="cnt">${c}</span> of ${rng(e.daily)} sets</div></div>
+  <button class="pri" data-act="open" data-ex="${b.id}">＋ Set</button><div class="bar"><i class="${c>=e.daily[0]?'full':''}" style="width:${pct}%"></i></div></div>`}).join('')}
+  ${!S.cardioOn?'':(()=>{const m=ellMin(d),t=+S.ellTarget||5,run=(d.ell||[]).find(x=>!x.end);return `<div class="row"><div><b>${esc(CN())}</b><div class="mut">self-added · <span class="cnt">${m}</span> of ${t} min${run?` · <span id="ellClock" style="color:var(--coral);font-weight:700">${mmss(ellSecs(run))}</span>${run.pausedAt?' paused':' running'}`:''}</div></div>
+  ${run?`<div style="display:flex;gap:6px"><button data-act="${run.pausedAt?'ellResume':'ellPause'}">${run.pausedAt?'Resume':'Pause'}</button><button class="pri" data-act="ellStop">Stop</button></div>`:'<button class="pri" data-act="ellStart">▶ Start</button>'}
+  <div class="bar"><i class="${m>=t?'full':''}" style="width:${Math.min(100,m/t*100)}%"></i></div></div>
+  <details><summary>${esc(CN())} sessions (${(d.ell||[]).length})</summary><ul class="list">${(d.ell||[]).map((x,i)=>`<li><span>${tm(x.start)} · ${x.end?Math.round(ellSecs(x)/60)+' min':'running'}</span><button data-act="ellDel" data-i="${i}">Remove</button></li>`).join('')}</ul>
+  <div style="display:flex;gap:8px;margin-top:6px"><input id="ellMins" type="number" inputmode="numeric" min="1" placeholder="Minutes" aria-label="Minutes to add"><button data-act="ellAdd" style="flex:none">Add minutes</button></div></details>`})()}
+  <details><summary>Today's exercise log (${d.sets.length})</summary><ul class="list">
+  ${d.sets.map((s,i)=>`<li><span>${tm(s.at)} · ${esc(E(s.ex).short)} · ${s.reps} reps</span><button data-act="del" data-i="${i}">Remove</button></li>`).reverse().join('')||'<li class="mut">Nothing logged yet.</li>'}</ul></details></div>
+
+  <div class="card"><h2>Ice <small>${iceTot} min today</small></h2>
+  <div class="sess" style="margin-top:0">${Object.keys(ICE).map(t=>{const run=(d.ice||[]).find(x=>x.type==t&&!x.end);return run?`<div class="tile"><b>${ICE[t]}</b><span class="st" id="ice-${t}">${mmss((run.start+S.iceLen*6e4-Date.now())/1000)} left</span><button class="pri" data-act="iceStop" data-t="${t}">Stop</button></div>`:`<div class="tile"><b>${ICE[t]}</b><span class="st">${iceMin(d,t)} min today</span><button data-act="iceStart" data-t="${t}">Start ${esc(S.iceLen)} min</button></div>`}).join('')}</div>
+  <ul class="list">${(d.ice||[]).map((x,i)=>[x,i]).sort((a,b)=>b[0].start-a[0].start).map(([x,i])=>`<li><span>${x.noTime?'':tm(x.start)+' · '}${ICE[x.type]} · ${x.end?Math.round((x.end-x.start)/6e4)+' min':'running'}</span><button data-act="iceDel" data-i="${i}">Remove</button></li>`).join('')}</ul>
+  <details id="iceForm" ${iceOpen?'open':''}><summary>Add an ice session you didn't time</summary>
+  <div class="g2"><label class="f">Type<select id="iceType">${Object.keys(ICE).map(t=>`<option value="${t}">${ICE[t]}</option>`).join('')}</select></label>
+  <label class="f">Minutes<input id="iceMins" type="number" inputmode="numeric" min="1" value="${esc(S.iceLen)}"></label>
+  <label class="f">Date<input id="iceDate" type="date" min="${SURGERY}" max="${today}" value="${today}"></label>
+  <label class="f">Start time (optional)<input id="iceTime" type="time"></label></div>
+  <button class="pri" data-act="iceAdd" style="width:100%;margin-top:10px">Add ice session</button><p class="mut" id="iceMsg" aria-live="polite"></p></details></div>
+
+  <div class="card"><details open><summary>Daily schedule · starts ${clock(hm(S.start))}</summary>
+  <p class="mut" style="margin-top:0">Suggested times that hit every daily target. Counts go by sets done, not the clock.</p>
+  <ol class="sched">${SCHED.map((s,i)=>`<li class="${i==nowIdx?'now':''}"><time>${clock(s.m+sh)}</time><div class="chips">${
+    s.cpm!=null?`<button class="chip cp ${(d.cpm[s.cpm]||{}).done?'ok':''}" data-act="cpmJump">CPM session ${s.cpm+1} · ${S.cpmMin} min${tg!=null?' at '+tg+'°':''}</button>`:
+    s.ex.map(id=>{const sl=s.k+'-'+id,ok=slotDone(d,sl);return `<button class="chip ${ok?'ok':''}" data-act="open" data-ex="${id}" data-slot="${sl}">${ok?'✓ ':''}${esc(E(id).short)}</button>`}).join('')}</div></li>`).join('')}</ol></details></div>
+  <p class="mut" style="text-align:center">${esc(statusText)}</p>`;
+}
+
+/* ---------- health check-in ---------- */
+function rHealth(){
+  const d=dayOf(hd),isT=hd==today,h=hOf(hd);
+  const allMeds=[];Object.keys(days).sort().forEach(k=>(days[k].meds||[]).forEach(m=>allMeds.push(m)));
+  const recent=[];allMeds.slice().reverse().forEach(m=>{if(!recent.find(r=>r.name.toLowerCase()==m.name.toLowerCase()))recent.push(m)});
+  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago'};
+  const segB=(act,val,cur,lab)=>`<button data-act="${act}" data-v="${esc(val)}" aria-pressed="${cur==val}">${esc(lab??val)}</button>`;
+  const F=food||{};
+  $('#v-health').innerHTML=`
+  <div class="card"><div class="dstrip"><button class="icon" data-act="hdPrev" aria-label="Previous day" ${hd<=SURGERY?'disabled':''}>‹</button>
+  <input id="hdIn" type="date" min="${SURGERY}" max="${today}" value="${hd}" aria-label="Day to log">
+  <button class="icon" data-act="hdNext" aria-label="Next day" ${isT?'disabled':''}>›</button></div>
+  <p class="mut" style="text-align:center;margin:6px 0 0">${isT?'Logging for today':'Logging for '+fmtDate(hd)+' · <button data-act="hdToday" style="min-height:36px">Back to today</button>'}</p></div>
+  ${alertHTML(d)}
+
+  ${HOSTED?`<div class="card"><h2>Garmin <small>${S.gLast?'last synced '+(key(new Date(S.gLast))==today?tm(S.gLast):fmtShort(key(new Date(S.gLast)))+', '+tm(S.gLast)):'not synced yet'}</small></h2>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="pri" data-act="gSync" ${gBusy?'disabled':''}>${gBusy?'Syncing…':'Sync sleep and steps'}</button>
+  <span class="mut">${d.gsteps?esc(d.gsteps.n.toLocaleString())+' steps'+(d.gsteps.partial&&d.gsteps.asOf?' as of '+esc(hhmm(d.gsteps.asOf)):''):''}${d.sleep&&d.sleep.src=='garmin'?(d.gsteps?' · ':'')+esc(d.sleep.h)+' h sleep':''}</span></div>
+  ${gMsg?`<p class="mut" aria-live="polite" style="margin-bottom:0">${esc(gMsg)}</p>`:''}
+  ${canScan!==false?`<div style="margin-top:10px"><label for="gPics" class="${impBusy?'':'chip'}" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:var(--soft);border-radius:12px;cursor:pointer">${impBusy?'Reading…':'Import older days from screenshots'}</label><input id="gPics" type="file" accept="image/*" multiple hidden ${impBusy?'disabled':''}></div>
+  <p class="mut" style="margin:6px 0 0">For nights before Garmin was connected: screenshot each night's sleep screen (and daily steps) in Garmin Connect, then pick them all here.</p>`:''}
+  ${impMsg?`<p class="mut" aria-live="polite">${esc(impMsg)}</p>`:''}
+  ${imp?`<div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Sleep (h)</th><th>Steps</th><th></th></tr></thead><tbody>${imp.map((r,i)=>`<tr><td><input id="i-d-${i}" type="date" min="${SURGERY}" max="${today}" value="${esc(r.date)}" style="min-width:150px"></td><td><input id="i-h-${i}" type="number" inputmode="decimal" step="0.1" value="${esc(r.h??'')}" style="width:90px"></td><td><input id="i-s-${i}" type="number" inputmode="numeric" value="${esc(r.steps??'')}" style="width:100px"></td><td><button data-act="impDel" data-i="${i}" aria-label="Remove row">✕</button></td></tr>`).join('')}</tbody></table></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="pri" data-act="impSave" style="flex:1">Save ${imp.length} day${imp.length==1?'':'s'}</button><button data-act="impCancel">Cancel</button></div>`:''}</div>`:''}
+
+  <div class="card"><h2>Warning signs <small>check once a day</small></h2>
+  ${WARN.map(([k,lab])=>`<div class="yn"><span>${esc(lab)}</span><div class="seg"><button class="no" data-act="warn" data-k="${k}" data-v="0" aria-pressed="${d.warn&&d.warn[k]===false}">No</button><button class="yes" data-act="warn" data-k="${k}" data-v="1" aria-pressed="${d.warn&&d.warn[k]===true}">Yes</button></div></div>`).join('')}
+  <p class="mut" style="margin:8px 0 0">These can be signs of infection or a blood clot. If one is Yes, call your surgeon's office rather than waiting for your next visit; for chest pain or trouble breathing, call 911.</p></div>
+
+  <div class="card"><h2>Pain <small>${h.pa!=null?'avg '+h.pa+' · high '+h.pm:'0 = none, 10 = worst'}</small></h2>
+  <div class="pain">${Array.from({length:11},(_,v)=>`<button data-act="painV" data-v="${v}" aria-pressed="${painSel===v}">${v}</button>`).join('')}</div>
+  <div class="seg" style="margin-top:10px">${PCTX.map(c=>segB('painC',c,painCtx)).join('')}</div>
+  <button class="pri" data-act="painAdd" style="width:100%;margin-top:10px" ${painSel==null?'disabled':''}>Log pain${painSel!=null?' '+painSel+'/10':''}</button>
+  <ul class="list">${(d.pain||[]).map((x,i)=>[x,i]).sort((a,b)=>b[0].at-a[0].at).map(([x,i])=>`<li><span>${ntime(x)}${x.v}/10 · ${esc(x.ctx)}</span><button data-act="hDel" data-f="pain" data-i="${i}">Remove</button></li>`).join('')}</ul></div>
+
+  ${medCardHTML(d,hd,isT,recent,ago)}
+
+  <div class="card"><h2>Swelling</h2>
+  <div class="seg">${SW.map((s,i)=>segB('swell',i,d.swell?d.swell.r:null,s)).join('')}</div>
+  <label class="f" style="margin-top:10px">Measurement around the joint, inches (optional, same spot each day)<input id="swInch" type="number" inputmode="decimal" step="0.1" value="${esc(d.swell&&d.swell.inch!=null?d.swell.inch:'')}"></label></div>
+
+  ${photosHTML()}
+
+  <div class="card"><h2>Walking <small>${h.walk} min${h.steps?' · '+h.steps+' steps':''}</small></h2>
+  <div class="seg">${AIDS.map(a=>segB('aid',a,walkAid,a=='None'?'No aid':a)).join('')}</div>
+  <div class="g2" style="margin-top:10px"><label class="f">Minutes<input id="walkMin" type="number" inputmode="numeric" min="1"></label><label class="f">Steps (optional)<input id="walkSteps" type="number" inputmode="numeric" min="0"></label></div>
+  <button class="pri" data-act="walkAdd" style="width:100%;margin-top:10px">Log walk</button>
+  <ul class="list">${(d.walk||[]).map((x,i)=>[x,i]).sort((a,b)=>b[0].at-a[0].at).map(([x,i])=>`<li><span>${ntime(x)}${x.mins} min${x.steps?' · '+x.steps+' steps':''} · ${esc(x.aid=='None'?'no aid':x.aid)}</span><button data-act="hDel" data-f="walk" data-i="${i}">Remove</button></li>`).join('')}</ul></div>
+
+  <div class="card"><h2>Sleep <small>${d.sleep&&d.sleep.src=='garmin'?'from Garmin · type to override':'the night before'}</small></h2>
+  <div class="g2"><label class="f">Hours slept<input id="slH" type="number" inputmode="decimal" step="0.5" min="0" max="24" value="${esc(d.sleep&&d.sleep.h!=null?d.sleep.h:'')}"></label>
+  <label class="f">Times pain woke you<input id="slW" type="number" inputmode="numeric" min="0" value="${esc(d.sleep&&d.sleep.w!=null?d.sleep.w:'')}"></label></div></div>
+
+  <div class="card"><h2>Water and bowels</h2>
+  <div class="ctr"><span>Water, cups (8 oz)</span><button data-act="ctr" data-f="water" data-d="-1" aria-label="One less cup">−</button><output>${d.water||0}</output><button data-act="ctr" data-f="water" data-d="1" aria-label="One more cup">+</button></div>
+  <div class="ctr"><span>Bowel movements</span><button data-act="ctr" data-f="bm" data-d="-1" aria-label="One fewer">−</button><output>${d.bm||0}</output><button data-act="ctr" data-f="bm" data-d="1" aria-label="One more">+</button></div>
+  <p class="mut" style="margin:6px 0 0">Pain medicine often causes constipation. Tell your care team if it's been a few days.</p></div>
+
+  <div class="card"><h2>Food <small>${h.nfood?h.cal+' cal · '+h.pro+' g protein':''}</small></h2>
+  ${food?`<div class="g2"><label class="f full">Food<input id="f-name" value="${esc(F.name||'')}" placeholder="What you ate"></label>
+  <label class="f">Servings eaten<input id="f-serv" type="number" inputmode="decimal" step="0.25" min="0" value="${esc(F.serv??1)}"></label>
+  ${FOODF.map(([k,l,u])=>`<label class="f">${l}${u?' ('+u+')':''} per serving<input id="f-${k}" type="number" inputmode="decimal" min="0" value="${esc(F[k]??'')}"></label>`).join('')}</div>
+  ${foodMsg?`<p class="mut">${esc(foodMsg)}</p>`:''}
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="pri" data-act="foodSave" style="flex:1">Save food</button><button data-act="foodCancel">Cancel</button></div>`:
+  `<div class="scan">${canScan!==false?`<label class="pri" for="foodPic"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo of label</label><input id="foodPic" type="file" accept="image/*" hidden>`:''}<button data-act="foodNew">Enter by hand</button></div>
+  ${foodMsg?`<p class="mut" aria-live="polite">${esc(foodMsg)}</p>`:''}
+  ${canScan===false?'<p class="mut">Reading labels from photos isn\'t available in this view; enter foods by hand.</p>':''}`}
+  ${h.nfood?`<div class="tot"><span><b>${h.cal}</b> cal</span><span><b>${h.pro}</b> g protein</span><span><b>${h.fib}</b> g fiber</span><span><b>${h.sod}</b> mg sodium</span></div>`:''}
+  <ul class="list">${(d.food||[]).map((x,i)=>[x,i]).sort((a,b)=>b[0].at-a[0].at).map(([x,i])=>`<li><span>${ntime(x)}${esc(x.name||'Food')}${+x.serv!=1?' ×'+esc(x.serv):''} · ${Math.round((+x.cal||0)*(+x.serv||1))} cal · ${Math.round((+x.pro||0)*(+x.serv||1))} g protein</span><button data-act="hDel" data-f="food" data-i="${i}">Remove</button></li>`).join('')}</ul></div>
+
+  <div class="card"><h2>Notes</h2>
+  <label class="f">Time (optional)<input id="noteTime" type="time" value="${esc(noteTime)}"></label>
+  <textarea id="noteIn" rows="3" aria-label="Note" placeholder="How the knee feels, what helped, questions for your PT…" style="margin-top:8px">${esc(noteDraft)}</textarea>
+  <button class="pri" data-act="addNote" style="width:100%;margin-top:8px">Add note</button>
+  <ul class="list">${(d.notes||[]).map((n,i)=>[n,i]).sort((a,b)=>b[0].at-a[0].at).map(([n,i])=>`<li style="align-items:flex-start"><span>${ntime(n)}${esc(n.text)}</span><button data-act="delNote" data-i="${i}">Remove</button></li>`).join('')}</ul></div>`;
+}
+let medForm=null,medMsg='';
+const lastTaken=n=>{let t=0;n=String(n).toLowerCase();for(const k in days)(days[k].meds||[]).forEach(m=>{if(String(m.name).toLowerCase()==n&&m.at>t)t=m.at});return t||null};
+const tmin=t=>{const [h,mi]=String(t).split(':').map(Number);return h*60+(mi||0)};
+const isPrn=m=>m.prn||!(m.times||[]).filter(Boolean).length;
+const doseLab=(m,j)=>{const c=(m.doses||[])[j];return c?(m.strength?c+' ('+m.strength+')':c):(m.strength||'')};
+const doseIdx=m=>(m.doses&&m.doses.length)?m.doses.map((_,j)=>j):[-1];
+function schedFor(d){const out=[];(S.meds||[]).forEach((m,i)=>{if(!isPrn(m))(m.times||[]).filter(Boolean).forEach(t=>out.push({m,i,t}))});out.sort((a,b)=>tmin(a.t)-tmin(b.t));
+  return out.map(o=>{const j=(d.meds||[]).findIndex(x=>x.slot==o.t&&String(x.name).toLowerCase()==o.m.name.toLowerCase());return {...o,tk:j>=0?d.meds[j]:null,j}})}
+function medNextHTML(d){const nowM=new Date().getHours()*60+new Date().getMinutes(),open=schedFor(d).filter(x=>!x.tk&&tmin(x.t)>=nowM-240);if(!open.length)return '';
+  const due=open.filter(x=>tmin(x.t)<=nowM),x=due[0]||open[0],j0=doseIdx(x.m)[0];
+  return `<div class="next" style="background:var(--soft);margin-top:8px"><div><div class="mut">${due.length?'Medicine due':'Next medicine'} · ${clock(tmin(x.t))}</div><div class="t" style="color:${due.length?'var(--coral)':'var(--ink)'};font-size:18px">${esc(x.m.name)}${x.m.strength?' '+esc(x.m.strength):''}${due.length>1?` <span class="mut">+${due.length-1} more</span>`:''}</div></div><button class="pri" data-act="medSched" data-today="1" data-i="${x.i}" data-t="${x.t}" data-d="${j0}">Took it${j0>=0?' · '+esc(x.m.doses[j0]):''}</button></div>`}
+function medCardHTML(d,k,isT,recent,ago){
+  const meds=S.meds||[],nowM=new Date().getHours()*60+new Date().getMinutes(),sched=schedFor(d),prn=meds.map((m,i)=>[m,i]).filter(([m])=>isPrn(m));
+  const btns=(act,i,t,m)=>doseIdx(m).map(j=>`<button class="pri" data-act="${act}" data-i="${i}"${t?` data-t="${t}"`:''} data-d="${j}">${j<0?(isT?'Took now':'Log dose'):esc(m.doses[j])}</button>`).join('');
+  const box='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:55%';
+  const other=recent.map((m,i)=>[m,i]).filter(([m])=>!meds.some(x=>x.name.toLowerCase()==m.name.toLowerCase()));
+  return `<div class="card"><h2>Medicine <small>${(d.meds||[]).length} dose${(d.meds||[]).length==1?'':'s'} logged</small></h2>
+  ${meds.length?'':`<p class="mut" style="margin-top:0">Set up your medicines once in Settings, from a photo of each label or by hand. Then log doses here with a tap.</p>`}
+  ${sched.length?`<div class="mut">Scheduled</div><ul class="list" style="margin-top:4px">${sched.map(({m,i,t,tk,j})=>{const late=!tk&&(k<today||(isT&&nowM>tmin(t)+60));
+    return `<li style="align-items:flex-start"><span><b>${clock(tmin(t))}</b> · ${esc(m.name)}${m.strength?' '+esc(m.strength):''}${tk?`<br><span style="color:var(--ok);font-weight:700">✓ Taken${tk.noTime?'':' '+tm(tk.at)}${tk.dose?' · '+esc(tk.dose):''}</span>`:late?'<br><span style="color:var(--coral);font-weight:700">Not logged</span>':''}</span>
+    <span style="${box}">${tk?`<button data-act="medUndo" data-j="${j}">Undo</button>`:btns('medSched',i,t,m)}</span></li>`}).join('')}</ul>`:''}
+  ${prn.length?`<div class="mut" style="margin-top:10px">As needed</div><ul class="list" style="margin-top:4px">${prn.map(([m,i])=>{const lt=lastTaken(m.name);
+    return `<li style="align-items:flex-start"><span><b>${esc(m.name)}</b>${m.strength?' '+esc(m.strength):''}${m.dir?`<br><span class="mut">${esc(m.dir)}</span>`:''}${lt?`<br><span class="mut">Last: ${Date.now()-lt<864e5?ago(lt):fmtShort(key(new Date(lt)))+', '+tm(lt)}</span>`:''}</span><span style="${box}">${btns('medLogPrn',i,'',m)}</span></li>`}).join('')}</ul>`:''}
+  <div style="margin-top:10px"><button data-act="tab" data-v="settings" data-go="meds">${meds.length?'Manage medicines':'Set up medicines'}</button></div>
+  ${medMsg&&view=='health'?`<p class="mut" aria-live="polite">${esc(medMsg)}</p>`:''}
+  <details style="margin-top:6px"><summary>Log something not on your list</summary>
+  ${other.length?`<div class="chips" style="margin:0 0 10px">${other.slice(0,6).map(([m,i])=>`<button class="chip" data-act="medAgain" data-i="${i}">${esc(m.name)}${m.dose?' '+esc(m.dose):''}${isT?` <span class="mut">· ${ago(m.at)}</span>`:''}</button>`).join('')}</div>`:''}
+  <div class="g2"><label class="f">Medicine<input id="medName" list="medList" placeholder="Name"></label><label class="f">Dose (optional)<input id="medDose" placeholder="e.g. 5 mg"></label>
+  <label class="f full">Time${isT?' (blank = now)':' (optional)'}<input id="medTime" type="time"></label></div>
+  <datalist id="medList">${recent.map(m=>`<option value="${esc(m.name)}">`).join('')}</datalist>
+  <button class="pri" data-act="medAdd" style="width:100%;margin-top:10px">Log dose</button></details>
+  ${(d.meds||[]).length?`<div class="mut" style="margin-top:10px">Logged ${isT?'today':'this day'}</div><ul class="list" style="margin-top:4px">${(d.meds||[]).map((x,i)=>[x,i]).sort((a,b)=>b[0].at-a[0].at).map(([x,i])=>`<li><span>${ntime(x)}${esc(x.name)}${x.dose?' · '+esc(x.dose):''}</span><button data-act="hDel" data-f="meds" data-i="${i}">Remove</button></li>`).join('')}</ul>`:''}</div>`;
+}
+function medSettingsHTML(){
+  const meds=S.meds||[],F=medForm;
+  return `<div class="card" id="medsCard"><h2>Medicines <small>${meds.length} saved</small></h2>
+  ${meds.length?`<ul class="list" style="margin-top:0">${meds.map((m,i)=>`<li style="align-items:flex-start"><span><b>${esc(m.name)}</b>${m.strength?' '+esc(m.strength):''}${m.rx?' <span class="pill">Rx</span>':''}<br><span class="mut">${isPrn(m)?'As needed':m.times.filter(Boolean).sort((a,b)=>tmin(a)-tmin(b)).map(t=>clock(tmin(t))).join(', ')}${(m.doses||[]).length?' · '+m.doses.map(esc).join(' / '):''}</span></span><button data-act="medEdit" data-i="${i}" style="flex:none">Edit</button></li>`).join('')}</ul>`:'<p class="mut" style="margin-top:0">No medicines yet. Add each one from a photo of its label or by hand.</p>'}
+  ${F?`<div class="g2" style="margin-top:12px"><label class="f full">Medicine name<input id="m-name" value="${esc(F.name||'')}"></label>
+    <label class="f">Strength<input id="m-strength" placeholder="e.g. 5 mg" value="${esc(F.strength||'')}"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input id="m-rx" type="checkbox" ${F.rx?'checked':''}>Prescription</label>
+    <div class="full"><div class="mut" style="font-size:14px;margin-bottom:4px">When you take it</div><div class="seg"><button data-act="medPrnSet" data-v="0" aria-pressed="${!F.prn}">At set times</button><button data-act="medPrnSet" data-v="1" aria-pressed="${!!F.prn}">As needed</button></div></div>
+    ${F.prn?'':`<div class="full" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${(F.times||[]).map((t,j)=>`<span style="display:flex;gap:4px;align-items:center"><input id="m-time-${j}" type="time" value="${esc(t)}" style="width:132px" aria-label="Dose time ${j+1}"><button data-act="medTimeDel" data-k="${j}" aria-label="Remove this time">✕</button></span>`).join('')}<button data-act="medTimeAdd">＋ Add time</button></div>`}
+    <label class="f full">Dose choices, separated by commas (optional)<input id="m-doses" placeholder="e.g. 1 tablet, 2 tablets" value="${esc(F.doses||'')}"></label>
+    <label class="f full">Directions on the label<textarea id="m-dir" rows="2">${esc(F.dir||'')}</textarea></label>
+    <label class="f full">Notes (optional)<input id="m-note" placeholder="e.g. take with food" value="${esc(F.note||'')}"></label></div>
+    <p class="mut">Set times and doses from your prescription and discharge instructions. Directions are copied from the label for reference; follow your doctor or pharmacist.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-act="medSave" style="flex:1">Save medicine</button>${F.i!=null?'<button data-act="medDel">Remove</button>':''}<button data-act="medCancel">Cancel</button></div>`
+  :`<div class="scan" style="margin-top:8px">${canScan!==false?`<label class="pri" for="medPic"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo of label</label><input id="medPic" type="file" accept="image/*" hidden>`:''}<button data-act="medNew">Add by hand</button></div>`}
+  ${medMsg&&view=='settings'?`<p class="mut" aria-live="polite">${esc(medMsg)}</p>`:''}</div>`;
+}
+async function scanMed(f){
+  medForm=null;medMsg='Reading the label… this can take up to a minute.';render();
+  try{const s=await claude.use('sample');if(!s)throw {code:'not_granted'};
+    const r=await s.json('This photo should show a medicine label: a pharmacy prescription label or an over-the-counter package. Transcribe what is printed; do not add advice or anything not on the label. Reply with only JSON: {"name": string (drug name as printed, generic and brand if both shown), "strength": string|null (e.g. "5 mg", "500 mg/5 mL"), "directions": string|null (the dosing directions exactly as printed), "prescription": boolean (true for a pharmacy prescription label)}. Use null for anything you cannot read clearly. If the photo is not a medicine label, reply {"error":"no label"}.',{images:[f]});
+    if(!r||typeof r!='object'||r.error||!r.name){medForm={prn:false,times:[],doses:''};medMsg='I couldn\'t read a medicine label in that photo. Try again with the label flat and in focus, or add it by hand.'}
+    else{medForm={name:String(r.name).slice(0,80),strength:r.strength?String(r.strength).slice(0,40):'',dir:r.directions?String(r.directions).slice(0,300):'',rx:!!r.prescription,note:'',prn:false,times:[],doses:''};medMsg='Read from the label. Check it against the bottle, then add when you take it and your dose choices before saving.'}}
+  catch(e){const c=e&&e.code;medForm={prn:false,times:[],doses:''};medMsg=c=='not_granted'||c=='sampling_disabled'||c=='images_unavailable'?'Reading photos is turned off for this app. Add the medicine by hand.':c=='rate_limited'?'Too many requests just now. Try the photo again in a bit, or add it by hand.':c=='image_rejected'?'That photo couldn\'t be used. Try a JPEG or PNG, or add it by hand.':'Couldn\'t read the label this time. Add it by hand or try another photo.';if(c=='not_granted'||c=='images_unavailable')canScan=false}
+  render();
+}
+async function scanLabel(f){
+  food=null;foodMsg='Reading the label… this can take up to a minute.';render();
+  try{const s=await claude.use('sample');if(!s)throw {code:'not_granted'};
+    const r=await s.json('This photo should show a Nutrition Facts label from a food package. Read the PER SERVING values exactly as printed. Reply with only JSON in this shape: {"name": string (product name if visible, else ""), "servingSize": string, "calories": number|null, "protein_g": number|null, "carbs_g": number|null, "fat_g": number|null, "fiber_g": number|null, "sugar_g": number|null, "sodium_mg": number|null}. Use null for any value you cannot read clearly. If there is no nutrition label in the photo, reply {"error":"no label"}.',{images:[f]});
+    if(!r||typeof r!='object'||r.error){food={serv:1};foodMsg='I couldn\'t find a nutrition label in that photo. Try again with the label filling the frame, or enter it by hand.'}
+    else{food={name:String(r.name||'').slice(0,80),serv:1,cal:num(r.calories),pro:num(r.protein_g),carb:num(r.carbs_g),fat:num(r.fat_g),fib:num(r.fiber_g),sug:num(r.sugar_g),sod:num(r.sodium_mg)};
+      foodMsg='Read from the label'+(r.servingSize?' (serving size: '+String(r.servingSize).slice(0,40)+')':'')+'. Check each number against the label before saving; blanks couldn\'t be read.'}}
+  catch(e){const c=e&&e.code;food={serv:1};foodMsg=c=='not_granted'||c=='sampling_disabled'||c=='images_unavailable'?'Reading photos is turned off for this app. Enter the numbers by hand.':c=='rate_limited'?'Too many requests just now. Try the photo again in a bit, or enter it by hand.':c=='image_rejected'?'That photo couldn\'t be used. Try a JPEG or PNG, or enter it by hand.':'Couldn\'t read the label this time. Enter it by hand or try another photo.';if(c=='not_granted'||c=='images_unavailable')canScan=false}
+  if(view=='health')render();
+}
+
+/* ---------- PT visits ---------- */
+function rVisits(){
+  const V=allVisits(),wf=V.filter(v=>v.flex!=null),last=wf.length?+wf[wf.length-1].flex:null,first=wf.length?+wf[0].flex:null,maxF=Math.max(120,...wf.map(v=>+v.flex));
+  const e=ptEdit?(visitsOf(ptEdit.k)[ptEdit.i]||{}):{type:VT0[0]},fd=ptEdit?ptEdit.k:today,TY=vtypes(),cnt2={};V.forEach(v=>cnt2[v.type||'Visit']=(cnt2[v.type||'Visit']||0)+1);
+  $('#v-visits').innerHTML=`${apptHTML()}${qHTML()}<div class="card"><h2>Visits</h2>
+  <div class="stats"><div><span class="big2">${V.length}</span><span class="mut">Visits so far</span></div><div><span class="big2">${last!=null?last+'°':'—'}</span><span class="mut">Latest flex</span></div><div><span class="big2">${wf.length>1?(last-first>=0?'+':'')+(last-first)+'°':'—'}</span><span class="mut">Change in flex</span></div></div>
+  ${V.length?`<div class="pills" style="margin-top:10px">${Object.entries(cnt2).map(([t,n])=>`<span class="pill">${esc(t)} ${n}</span>`).join('')}</div>`:''}</div>
+  <div class="card"><h2>Flex at each visit</h2>
+  ${wf.length?`<div class="cols">${wf.map(v=>`<div class="col"><span class="pv">${esc(v.flex)}°</span><div class="cb"><i style="height:${Math.max(2,+v.flex/maxF*100)}%"></i></div><span class="mut">${md(v.k)}</span></div>`).join('')}</div>`:'<p class="mut">Add a flex measurement to start the chart.</p>'}</div>
+  <div class="card"><h2>${ptEdit?'Edit visit':'Log a visit'}</h2>
+  <div id="ptForm" class="g2">
+  <label class="f">Type<select id="ptType">${TY.map(t=>`<option ${e.type==t?'selected':''}>${esc(t)}</option>`).join('')}${e.type&&!TY.includes(e.type)?`<option selected>${esc(e.type)}</option>`:''}<option value="__new">＋ New type…</option></select></label>
+  <label class="f">Date<input id="ptDate" type="date" min="${SURGERY}" max="${today}" value="${fd}"></label>
+  <label class="f full" id="ptNewWrap" hidden>New visit type<input id="ptNewType" placeholder="e.g. Massage, Chiropractor"></label>
+  <label class="f">Length (min)<input id="ptMins" type="number" inputmode="numeric" value="${esc(e.mins??60)}"></label>
+  <label class="f">Flex (°, optional)<input id="ptFlex" type="number" inputmode="numeric" value="${esc(e.flex??'')}"></label>
+  <label class="f">Extension (°, optional)<input id="ptExt" type="number" value="${esc(e.ext??'')}"></label>
+  <label class="f full">Notes (optional)<textarea id="ptNote" rows="2">${esc(e.note||'')}</textarea></label>
+  <button class="pri full" data-act="ptSave">${ptEdit?'Save changes':'Save visit'}</button>${ptEdit?'<button class="full" data-act="ptCancel">Cancel</button>':''}</div>
+  <p class="mut" style="margin-bottom:0">Log as many visits per day as you have, for example PT and laser therapy on the same day.</p>
+  ${(S.vtypes||[]).length?`<details style="margin-top:6px"><summary>Your custom visit types</summary><ul class="list">${S.vtypes.map((t,j)=>`<li><span>${esc(t)}</span><button data-act="vtDel" data-i="${j}">Remove</button></li>`).join('')}</ul></details>`:''}</div>
+  <div class="card"><h2>All visits</h2>
+  <ul class="plist">${V.slice().reverse().map(v=>`<li><div><b>${fmtShort(v.k)}</b> · ${esc(v.type||'Visit')}<div class="mut">${v.mins!=null?esc(v.mins)+' min':''}${v.flex!=null?' · flex '+esc(v.flex)+'°':''}${v.ext!=null?' · extension '+esc(v.ext)+'°':''}</div>${v.note?`<div style="white-space:pre-wrap">${esc(v.note)}</div>`:''}</div><div><button data-act="ptEditBtn" data-k="${v.k}" data-i="${v.i}">Edit</button><button data-act="ptDel" data-k="${v.k}" data-i="${v.i}">Remove</button></div></li>`).join('')||'<li class="mut">No visits logged yet.</li>'}</ul></div>${msHTML()}`;
+}
+
+/* ---------- progress / report ---------- */
+function cpmOf(k){const d=days[k],p=PRIOR.find(x=>x.date==k),dc=d?d.cpm.filter(c=>c&&c.done):[];if(dc.length)return {hrs:dc.length*S.cpmMin/60,deg:dc[dc.length-1].deg};return p?{hrs:p.hrs,deg:p.deg}:null}
+function report(){
+  const logged=Object.keys(days).filter(k=>days[k].sets&&days[k].sets.length).sort(),ks=[];
+  if(logged.length)for(let d=parse(logged[0]);key(d)<=today;d.setDate(d.getDate()+1))ks.push(key(d));
+  const sc=Object.fromEntries(ks.map(k=>[k,dayScore(k)]));
+  const m=new Map();ks.forEach(k=>{const w=monday(k);if(!m.has(w))m.set(w,[]);m.get(w).push(k)});
+  const wk=[...m].map(([w,arr])=>{const per={};EX.forEach(b=>per[b.id]=arr.reduce((a,k)=>a+sc[k].per[b.id].p,0)/arr.length);const ea=arr.filter(k=>sc[k].per.ell);per.ell=ea.length?ea.reduce((a,k)=>a+sc[k].per.ell.p,0)/ea.length:null;return {w,days:arr,total:arr.reduce((a,k)=>a+sc[k].total,0)/arr.length,per}});
+  const overall=ks.length?ks.reduce((a,k)=>a+sc[k].total,0)/ks.length:0,tw=wk.find(w=>w.w==monday(today));
+  const st=[...PRIOR.map(p=>p.date),S.cpmStart||SURGERY,SURGERY].sort()[0],ck=[];
+  for(let d=parse(st);key(d)<=today;d.setDate(d.getDate()+1)){const k=key(d),c=cpmOf(k);if(c)ck.push([k,c])}
+  const ice=Object.keys(days).filter(k=>(days[k].ice||[]).some(x=>x.end)).sort().map(k=>[k,iceMin(days[k],'gr'),iceMin(days[k],'pack'),days[k].ice.filter(x=>x.end).length]);
+  const pt=allVisits().map(v=>[v.k,v]);
+  const hl=Object.keys(days).filter(k=>hasHealth(days[k])).sort().map(k=>[k,hOf(k)]);
+  return {ks,sc,wk,overall,tw,ck,ice,pt,hl};
+}
+const cols=(arr,max,fmt,cls)=>`<div class="cols">${arr.map(([k,v])=>`<div class="col"><span class="pv">${fmt(v)}</span><div class="cb"><i class="${cls?cls(v):''}" style="height:${Math.max(2,Math.min(100,v/max*100))}%"></i></div><span class="mut">${md(k)}${k==today?'*':''}</span></div>`).join('')}</div>`;
+function rProgress(){
+  const R=report(),sh=id=>esc(E(id).short),maxDeg=Math.max(1,...R.ck.map(([,c])=>+c.deg||0));
+  const ser=f=>R.hl.filter(([,h])=>h[f]!=null&&h[f]!==0).map(([k,h])=>[k,h[f]]);
+  const pain=ser('pa'),slp=ser('sleep'),wlk=ser('walk'),pro=ser('pro'),stp=ser('steps');
+  const histKeys=[...new Set([...Object.keys(days).filter(k=>hasData(days[k])),...PRIOR.map(p=>p.date),...ptKeys()])].sort().reverse();
+  $('#v-progress').innerHTML=`<div class="card"><h2>Exercise completion</h2>
+  <div class="stats"><div><span class="big2">${R.tw?pc(R.tw.total):'—'}</span><span class="mut">This week</span></div><div><span class="big2">${R.ks.length?pc(R.overall):'—'}</span><span class="mut">All tracked days</span></div><div><span class="big2">${R.ks.length}</span><span class="mut">Days tracked</span></div></div>
+  <div style="margin-top:14px">${R.ks.length?cols(R.ks.map(k=>[k,R.sc[k].total]),1,pc,v=>v>=1?'full':''):'<p class="mut">Log an exercise set to start the chart.</p>'}</div>
+  <p class="mut" style="margin-bottom:0">100% means at least the minimum daily sets on your home program. Each day averages your exercises, each capped at 100%${S.cardioOn?'; '+esc(CN().toLowerCase())+' counts from '+fmtShort(S.ellFrom||SURGERY):''}. Weeks run Monday to Sunday; * marks today, still in progress.</p></div>
+  ${pain.length?`<div class="card"><h2>Pain <small>daily average, 0–10</small></h2>${cols(pain,10,v=>v,()=>'hot')}</div>`:''}
+  ${slp.length?`<div class="card"><h2>Sleep <small>hours</small></h2>${cols(slp,10,v=>v,null)}</div>`:''}
+  ${wlk.length?`<div class="card"><h2>Walking <small>minutes a day</small></h2>${cols(wlk,Math.max(30,...wlk.map(x=>x[1])),v=>v,null)}</div>`:''}
+  ${stp.length?`<div class="card"><h2>Steps <small>a day${stp.some(([k])=>days[k]&&days[k].gsteps)?', from Garmin':''}</small></h2>${cols(stp,Math.max(1000,...stp.map(x=>x[1])),v=>v>=1000?r1(v/1000)+'k':v,null)}</div>`:''}
+  ${pro.length?`<div class="card"><h2>Protein <small>grams a day, from logged food</small></h2>${cols(pro,Math.max(100,...pro.map(x=>x[1])),v=>v,null)}</div>`:''}
+  ${R.wk.length?`<div class="card"><h2>Weekly completion</h2><div class="scroll"><table class="tbl"><thead><tr><th>Week of</th><th>Days</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.wk.slice().reverse().map(w=>`<tr><td>${md(w.w)}</td><td>${w.days.length}</td><td><b>${pc(w.total)}</b></td>${EX.map(b=>`<td class="${w.per[b.id]>=1?'hit':''}">${pc(w.per[b.id])}</td>`).join('')}${S.cardioOn?`<td class="${w.per.ell>=1?'hit':''}">${w.per.ell==null?'—':pc(w.per.ell)}</td>`:''}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Each day by exercise <small>sets done / minimum</small></h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.ks.slice().reverse().map(k=>`<tr><td>${md(k)}${k==today?'*':''}</td><td><b>${pc(R.sc[k].total)}</b></td>${EX.map(b=>{const p=R.sc[k].per[b.id];return `<td class="${p.p>=1?'hit':''}">${p.c}/${E(b.id).daily[0]}</td>`}).join('')}${!S.cardioOn?'':(()=>{const p=R.sc[k].per.ell;return p?`<td class="${p.p>=1?'hit':''}">${p.c}/${S.ellTarget} min</td>`:'<td>—</td>'})()}</tr>`).join('')}</tbody></table></div></div>`:''}
+  ${R.hl.length?`<div class="card"><h2>Daily health check-in</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Pain avg (high)</th><th>Swelling</th><th>Walk</th><th>Sleep</th><th>Water</th><th>BMs</th><th>Doses</th><th>Protein</th><th>Warnings</th></tr></thead><tbody>${R.hl.slice().reverse().map(([k,h])=>`<tr><td>${md(k)}</td><td>${h.pa!=null?h.pa+' ('+h.pm+')':'—'}</td><td>${h.sw!=null?SW[h.sw]:'—'}${h.inch!=null?' · '+esc(h.inch)+' in':''}</td><td>${h.walk?h.walk+' min':'—'}${h.steps?' · '+h.steps.toLocaleString()+' steps':''}</td><td>${h.sleep!=null?esc(h.sleep)+' h':'—'}</td><td>${h.water||'—'}</td><td>${h.bm}</td><td>${h.meds||'—'}</td><td>${h.nfood?h.pro+' g':'—'}</td><td class="${h.warn.length?'warn':''}">${h.warn.length?h.warn.join(', '):'—'}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+  ${R.ck.length?`<div class="card"><h2>CPM machine</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Hours</th><th>Flex</th></tr></thead><tbody>${R.ck.slice().reverse().map(([k,c])=>`<tr><td>${md(k)}</td><td>${+c.hrs.toFixed(1)}</td><td>${esc(c.deg??'—')}°<span class="fbar" style="width:${Math.round((+c.deg||0)/maxDeg*80)}px"></span></td></tr>`).join('')}</tbody></table></div></div>`:''}
+  ${R.ice.length?`<div class="card"><h2>Ice</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Game Ready</th><th>Ice pack</th><th>Sessions</th></tr></thead><tbody>${R.ice.slice().reverse().map(([k,g,p,n])=>`<tr><td>${md(k)}</td><td>${g} min</td><td>${p} min</td><td>${n}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+  ${msDoneHTML()}
+  <div class="card"><h2>PDF for your therapist</h2>
+  <label class="f">Name on the report (optional)<input id="patIn" data-s="patient" type="text" autocomplete="name" value="${esc(S.patient||'')}"></label>
+  <button class="pri big" data-act="pdf" style="width:100%;margin-top:10px">Download PDF</button><p class="mut" id="pdfMsg" aria-live="polite"></p></div>
+  <div class="card"><details><summary>Day-by-day log (${histKeys.length} days)</summary>
+  ${histKeys.map(k=>{const d=days[k],p=PRIOR.find(x=>x.date==k),c=cpmOf(k),h=d?hOf(k):null,pv=ptOf(k);
+    return `<div class="day"><h3>${fmtShort(k)} <span class="mut">· ${between(SURGERY,k)?'day '+between(SURGERY,k):'surgery day'}</span></h3>
+    <div class="mini">${c?`<span>CPM ${+c.hrs.toFixed(1)} h at ${esc(c.deg??'—')}°</span>`:''}${d&&(d.ice||[]).some(x=>x.end)?`<span>Ice ${iceMin(d,'gr')+iceMin(d,'pack')} min</span>`:''}${pv?`<span>${visitsOf(k).map(v=>esc(v.type||'Visit')).join(' + ')}${pv.flex!=null?', flex '+esc(pv.flex)+'°':''}</span>`:''}${h&&h.pa!=null?`<span>Pain avg ${h.pa}</span>`:''}${h&&h.sleep!=null?`<span>Sleep ${esc(h.sleep)} h</span>`:''}${h&&h.walk?`<span>Walk ${h.walk} min</span>`:''}${h&&h.nfood?`<span>${h.pro} g protein</span>`:''}${h&&h.warn.length?`<span style="color:var(--red);font-weight:700">Warning: ${h.warn.join(', ')}</span>`:''}</div>
+    ${d&&d.sets.length?`<div class="mini">${EX.map(b=>{const e=E(b.id),n=cnt(d,b.id);return `<span class="${n>=e.daily[0]?'hit':''}">${esc(e.short)} ${n}/${rng(e.daily)}</span>`}).join('')}${(d.ell||[]).some(x=>x.end)?`<span>${esc(CN())} ${ellMin(d)} min</span>`:''}</div>`:''}
+    ${d&&(d.notes||[]).length?`<ul style="margin:6px 0 0;padding-left:18px;font-size:15px">${[...d.notes].sort((a,b)=>a.at-b.at).map(n=>`<li style="white-space:pre-wrap">${ntime(n)}${esc(n.text)}</li>`).join('')}</ul>`:''}</div>`}).join('')}</details></div>`;
+}
+const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',AUTOT='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+function addScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej({message:'could not load the PDF tool'});document.head.appendChild(s)})}
+async function loadLibs(){if(!window.jspdf)await addScript(JSPDF);if(!window.jspdf.jsPDF.API.autoTable)await addScript(AUTOT)}
+function makePDF(){
+  const R=report(),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'pt',format:'letter'}),W=612,M=40,BLUE=[10,90,176];let y=50;
+  const need=h=>{if(y+h>750){doc.addPage();y=50}};
+  const head=t=>{need(60);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(15,30,51);doc.text(t,M,y);y+=8};
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(15,30,51);doc.text('Home recovery report: '+PROC[S.joint||'knee'].toLowerCase(),M,y);y+=22;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(70,80,95);
+  const first=R.ks[0]||(R.ck[0]&&R.ck[0][0])||today;
+  [(S.patient?'Patient: '+S.patient+'    ':'')+PROC[S.joint||'knee']+(S.side?', '+S.side.toLowerCase():'')+'    Surgery date: '+fmtDate(SURGERY),...(S.ptClinic||S.ptName?['Home program: '+[S.ptClinic,S.ptName?'prepared by '+S.ptName:''].filter(Boolean).join(', ')]:[]),'Period: '+fmtDate(first)+' to '+fmtDate(today)+'    Generated: '+new Date().toLocaleString()].forEach(l=>{doc.text(l,M,y);y+=14});
+  y+=8;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(15,30,51);
+  doc.text('This week: '+(R.tw?pc(R.tw.total):'-')+'      All tracked days: '+(R.ks.length?pc(R.overall):'-')+'      Days tracked: '+R.ks.length,M,y);y+=18;
+  if(R.pt.length){const lf=R.pt.filter(([,p])=>p.flex!=null);doc.text('Visits: '+R.pt.length+(lf.length?'      Latest flex: '+lf[lf.length-1][1].flex+' deg ('+md(lf[lf.length-1][0])+')':''),M,y);y+=18}
+  const wd=R.hl.filter(([,h])=>h.warn.length);if(wd.length){doc.setTextColor(179,38,30);doc.text('Warning signs marked: '+wd.map(([k,h])=>md(k)+' '+h.warn.join('/')).join(', '),M,y);y+=18;doc.setTextColor(15,30,51)}
+  y+=8;
+  if(R.ks.length){head('Daily exercise completion (% of minimum sets)');y+=10;const ch=110,cw=W-2*M,n=R.ks.length,slot=cw/n,bw=Math.min(28,slot*.7);
+    doc.setDrawColor(210);doc.setLineWidth(.5);
+    [0,.5,1].forEach(g=>{const gy=y+ch-g*ch;doc.line(M,gy,W-M,gy);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(120);doc.text(g*100+'%',M-4,gy+2,{align:'right'})});
+    R.ks.forEach((k,i)=>{const v=R.sc[k].total,h=Math.max(1,v*ch),x=M+i*slot+(slot-bw)/2;doc.setFillColor(...(v>=1?[24,128,74]:BLUE));doc.rect(x,y+ch-h,bw,h,'F');
+      if(n<=31){doc.setFontSize(7);doc.setTextColor(60);doc.text(pc(v),x+bw/2,y+ch-h-3,{align:'center'});doc.text(md(k)+(k==today?'*':''),x+bw/2,y+ch+10,{align:'center'})}});
+    y+=ch+30}
+  const tbl=(title,hr,body,note,fs=9)=>{head(title);doc.autoTable({startY:y+4,head:[hr],body,margin:{left:M,right:M},styles:{fontSize:fs,cellPadding:4,halign:'right'},columnStyles:{0:{halign:'left'}},headStyles:{fillColor:BLUE,halign:'right'},theme:'striped'});y=doc.lastAutoTable.finalY+(note?12:28);if(note){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100);doc.text(note,M,y);y+=24}};
+  const names=[...EX.map(b=>E(b.id).short),...(S.cardioOn?[CN()]:[])];
+  const msd=(S.ms||[]).filter(m=>m.date).sort((a,b)=>a.date<b.date?-1:1);if(msd.length)tbl('Milestones reached',['Milestone','Date','Day after surgery'],msd.map(m=>[m.label,md(m.date),String(between(SURGERY,m.date))]));
+  if(R.pt.length)tbl('Visits',['Date','Type','Length (min)','Flex (deg)','Extension (deg)','Notes'],R.pt.map(([k,p])=>[md(k),p.type||'Visit',p.mins??'-',p.flex??'-',p.ext??'-',p.note||''].map(String)));
+  if(R.hl.length)tbl('Daily health check-in',['Date','Pain avg (high)','Swelling','Walk min / steps','Sleep (h)','Water (cups)','BMs','Med doses','Protein (g)','Warning signs'],R.hl.map(([k,h])=>[md(k),h.pa!=null?h.pa+' ('+h.pm+')':'-',h.sw!=null?SW[h.sw]+(h.inch!=null?' '+h.inch+' in':''):'-',(h.walk||'-')+' / '+(h.steps||'-'),h.sleep??'-',h.water||'-',h.bm,h.meds||'-',h.nfood?h.pro:'-',h.warn.join(', ')||'-'].map(String)),null,8);
+  if(R.wk.length)tbl('Weekly completion (Monday to Sunday)',['Week of','Days','Overall',...names],R.wk.map(w=>[md(w.w),w.days.length,pc(w.total),...EX.map(b=>pc(w.per[b.id])),...(S.cardioOn?[w.per.ell==null?'-':pc(w.per.ell)]:[])]));
+  if(R.ks.length)tbl('Each day by exercise (sets done / minimum sets)',['Date','Overall',...names],R.ks.map(k=>[md(k)+(k==today?'*':''),pc(R.sc[k].total),...EX.map(b=>R.sc[k].per[b.id].c+'/'+E(b.id).daily[0]),...(S.cardioOn?[R.sc[k].per.ell?R.sc[k].per.ell.c+'/'+S.ellTarget+' min':'-']:[])]),'* Today, still in progress.');
+  if(R.ck.length)tbl('CPM machine',['Date','Hours','Flex (degrees)'],R.ck.map(([k,c])=>[md(k),String(+c.hrs.toFixed(1)),String(c.deg??'-')]));
+  if(R.ice.length)tbl('Ice',['Date','Game Ready (min)','Ice pack (min)','Sessions'],R.ice.map(([k,g,p,n])=>[md(k),String(g),String(p),String(n)]));
+  head('How the numbers work');y+=8;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(60);
+  const txt=doc.splitTextToSize('100% means at least the minimum daily sets from the home program: '+EX.map(b=>{const e=E(b.id);return e.short.toLowerCase()+' '+e.daily[0]}).join(', ')+'. Each day\'s overall score is the average of the exercises, each capped at 100%. '+(S.cardioOn?CN()+' was added by the patient (not part of the PT program) and counts from '+fmtDate(S.ellFrom||SURGERY)+' with a goal of '+S.ellTarget+' minutes a day.':'')+' Weekly scores average the tracked days in that week. Pain is self-rated 0-10; swelling is self-rated none/mild/moderate/severe. Protein comes from foods the patient logged, some read from label photos. Everything here is logged by the patient in a home tracker app.',W-2*M);
+  need(txt.length*12);doc.text(txt,M,y);
+  return doc.output('arraybuffer');
+}
+async function pdfGo(b){const st=$('#pdfMsg');b.disabled=true;st.textContent='Building PDF…';
+  try{
+    await loadLibs();const buf=makePDF();const r=await saveFile('Recovery report '+today+'.pdf',buf,'application/pdf');st.textContent=r=='declined'?'Download cancelled.':'PDF saved. Email or print it for your therapist.'}
+  catch(e){const c=e&&e.code;st.textContent=c=='declined'?'Download cancelled.':c=='host_unavailable'?'This app cannot save files. Open the tracker in a web browser to download the PDF.':'Could not create the PDF ('+((e&&(e.code||e.message))||'error')+').'}
+  finally{b.disabled=false}}
+
+/* ---------- settings ---------- */
+function rSettings(){
+  const f=(k,l,t='number',x='')=>`<div class="set"><label for="s-${k}">${l}</label><input id="s-${k}" data-s="${k}" type="${t}" ${x} ${t=='checkbox'?(S[k]?'checked':''):`value="${esc(S[k]??'')}"`}></div>`;
+  const tx=(k,l,ph='')=>`<label class="f" style="margin-top:8px">${l}<input id="s-${k}" data-s="${k}" type="text" placeholder="${esc(ph)}" value="${esc(S[k]||'')}"></label>`;
+  const sel=(k,l,opts)=>`<div class="set"><label for="s-${k}">${l}</label><select id="s-${k}" data-s="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${S[k]==v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+  const notif=!HOSTED&&'Notification' in window;
+  $('#v-settings').innerHTML=`<div class="card"><h2>Settings</h2><button data-act="tab" data-v="today">‹ Back to Today</button></div>
+  <div class="card"><h2>About you</h2>${tx('patient','Name (optional, shown on the PDF)')}
+  ${f('surgery','Surgery date','date')}${sel('joint','Procedure',Object.entries(PROC))}${sel('side','Side',[['','Not set'],['Left','Left'],['Right','Right'],['Both','Both']])}
+  ${tx('ptClinic','PT clinic (optional)')}${tx('ptName','Physical therapist (optional)')}${tx('surgeonPhone',"Surgeon's office phone (shown with warning signs)",'e.g. 864-555-0100')}</div>
+  ${medSettingsHTML()}
+  ${progHTML()}
+  <div class="card"><h2>Daily schedule</h2>${f('start','Day starts at','time')}${f('end','Last item by','time')}<p class="mut" style="margin-bottom:0">Exercise times are spread across this window to hit each exercise's daily minimum, working around CPM sessions.</p></div>
+  <div class="card"><h2>CPM machine</h2>${f('cpmOn','I use a CPM machine','checkbox')}${S.cpmOn?`${f('cpmStart','First CPM day','date')}${f('cpmDeg','Starting flex (°)')}${f('cpmInc','Add per day (°)')}${f('cpmMax','Stop increasing at (°, blank = no limit)')}${f('cpmN','Sessions per day')}${f('cpmMin','Minutes per session')}`:''}</div>
+  <div class="card"><h2>Ice</h2>${f('iceLen','Session length (min)')}${f('iceGr','I also use a cold therapy machine','checkbox')}${S.iceGr?`<label class="f" style="margin-top:8px">Machine name<input data-sn="gr" value="${esc((S.iceNames||{}).gr||'')}" placeholder="e.g. Game Ready"></label>`:''}</div>
+  <div class="card"><h2>Extra cardio</h2>${f('cardioOn','Track a bike, elliptical or similar','checkbox')}${S.cardioOn?`${tx('cardioName','What you use','e.g. Under-desk elliptical')}${f('ellTarget','Daily goal (min)')}${f('ellFrom','Count it from','date')}<p class="mut" style="margin-bottom:0">Counts toward your daily completion. Only add it if your PT is OK with it.</p>`:''}</div>
+  <div class="card"><h2>Reminders and timer</h2>${f('remind','Chime when a medicine is due (while the app is open)','checkbox')}
+  ${notif&&Notification.permission=='default'?'<button data-act="notifAsk" style="margin:6px 0">Also show phone notifications while the app is open</button>':''}
+  ${f('rest','Rest between reps (s)')}${f('ready','Get-ready countdown (s)')}${f('sound','Beeps','checkbox')}${f('voice','Spoken cues','checkbox')}</div>
+  <div class="card"><h2>Backup</h2><p class="mut" style="margin-top:0">${HOSTED?'Your data is saved to your Claude account.':'Your data lives only on this phone, in this browser. Save a backup now and then, and before switching phones.'} Incision photos aren't included in backups.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-act="bkExport">Save a backup file</button><label for="bkFile" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--soft);cursor:pointer">Restore from backup</label><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
+  ${impBk?`<div class="alert" style="background:var(--blueb);color:var(--ink)">Replace everything on this ${HOSTED?'account':'device'} with the backup from ${esc(impBk.when)} (${impBk.n} days of logs)?<p><button class="pri" data-act="bkApply">Replace my data</button> <button data-act="bkCancel">Cancel</button></p></div>`:''}
+  <p class="mut" id="bkMsg" aria-live="polite"></p></div>
+  <div class="card"><h2>About</h2><p class="mut" style="margin-top:0">A free recovery log for joint replacement. It isn't medical advice and doesn't replace your surgeon or therapist: follow their instructions, and stop any exercise that causes sharp pain. ${HOSTED?'':'No account, no ads, no tracking: nothing you enter leaves this device unless you save a backup file.'}</p>
+  <p class="mut" id="status">${esc(statusText)}</p></div>`;
+}
+function progHTML(){const P=S.program||[];
+  const n=(i,f,j,l)=>`<label>${l}<input type="number" inputmode="numeric" min="0" data-pi="${i}" data-pf="${f}" data-pj="${j}" value="${esc((P[i][f]||[])[j]??'')}"></label>`;
+  return `<div class="card" id="progCard"><h2>Exercises <small>${P.length} in your program</small></h2>
+  ${P.map((e,i)=>`<details ${e._new?'open':''} style="border-top:1px solid var(--line)"><summary>${esc(e.short||e.name||'New exercise')} <span class="mut" style="font-weight:400;margin-left:6px">${rng(e.daily||[0,0])}×/day</span></summary>
+    <div class="g2"><label class="f full">Full name<input data-pi="${i}" data-pf="name" value="${esc(e.name||'')}" placeholder="e.g. Long sitting quad set"></label>
+    <label class="f full">Short label<input data-pi="${i}" data-pf="short" value="${esc(e.short||'')}" placeholder="e.g. Quad sets"></label></div>
+    <div class="exg">${n(i,'reps',0,'Reps min')}${n(i,'reps',1,'Reps max')}${n(i,'hold',0,'Hold min s')}${n(i,'hold',1,'Hold max s')}${n(i,'daily',0,'Times/day min')}${n(i,'daily',1,'Times/day max')}</div>
+    <label class="f">How to do it<textarea rows="3" data-pi="${i}" data-pf="how">${esc(e.how||'')}</textarea></label>
+    <button data-act="progDel" data-i="${i}" style="margin:8px 0 12px">Remove exercise</button></details>`).join('')}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" data-act="progAdd">＋ Add exercise</button>
+  ${HOSTED&&canScan!==false?`<label for="sheetPic" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--soft);cursor:pointer">Photo of PT sheet</label><input id="sheetPic" type="file" accept="image/*" multiple hidden>`:''}
+  ${(S.joint||'knee')=='knee'&&!P.some(e=>STARTER.some(x=>x.id==e.id))?'<button data-act="progStarter">Add common knee exercises</button>':''}</div>
+  <p class="mut" id="progMsg" aria-live="polite" style="margin-bottom:0">${esc(progMsg)}</p>
+  <p class="mut" style="margin-bottom:0">Copy these from your PT's home-program sheet. Times per day decides how often each shows up on your schedule.</p></div>`}
+let progMsg='';
+async function scanSheet(files){progMsg='Reading your PT sheet… this can take a minute.';render();
+  try{const s=await claude.use('sample');if(!s)throw {code:'not_granted'};
+    const r=await s.json('These photos show a physical therapy home exercise program sheet. List every exercise on it. Copy what is printed; do not invent values. Reply with only JSON: {"exercises":[{"name": string, "short": string (2-3 word label), "repsMin": number|null, "repsMax": number|null, "holdMinSec": number|null, "holdMaxSec": number|null, "perDayMin": number|null, "perDayMax": number|null, "how": string (setup, movement and tip, summarized in your own words, 1-3 sentences)}]}. For ranges like "12-25" give min and max; for a single number give it as both.',{images:files.slice(0,5)});
+    const ex=(r&&r.exercises)||[];const g=(a,b)=>[num(a)??0,num(b)??num(a)??0];
+    ex.forEach((x,i)=>S.program.push({id:'x'+Date.now()+i,name:String(x.name||'Exercise').slice(0,80),short:String(x.short||x.name||'Exercise').slice(0,30),reps:g(x.repsMin,x.repsMax),hold:g(x.holdMinSec,x.holdMaxSec),daily:g(x.perDayMin,x.perDayMax),how:String(x.how||'').slice(0,400),_new:true}));
+    progMsg=ex.length?'Added '+ex.length+' exercise'+(ex.length==1?'':'s')+'. Open each one and check it against the sheet.':'I couldn\'t find exercises in those photos. Add them by hand.';save('settings');applyProfile()}
+  catch(e){progMsg='Couldn\'t read the sheet this time. Add the exercises by hand.'}
+  render()}
+function rSetup(){
+  const t=key(new Date());
+  $('#v-setup').innerHTML=`<div class="card"><h2 style="font-size:26px">Welcome</h2><p style="margin-top:0">A simple daily log for your joint replacement recovery: exercises with a hold timer, CPM and ice, medicines, pain, and a report for your therapist. ${HOSTED?'':'Everything stays on this phone. No account needed.'}</p></div>
+  <div class="card"><h2>About your surgery</h2><div class="g2">
+  <label class="f full">Your name (optional)<input id="su-name" autocomplete="name"></label>
+  <label class="f">Surgery date<input id="su-date" type="date" max="${t}" value="${esc(S.surgery||'')}"></label>
+  <label class="f">Procedure<select id="su-joint">${Object.entries(PROC).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
+  <label class="f">Side<select id="su-side"><option value="">Not set</option><option>Left</option><option>Right</option><option>Both</option></select></label>
+  <label class="f">Day starts<input id="su-start" type="time" value="09:00"></label></div></div>
+  <div class="card"><h2>What you use at home</h2>
+  <div class="yn"><span>Starter list of common knee exercises (edit later to match your PT's sheet)</span><input id="su-starter" type="checkbox" checked></div>
+  <div class="yn"><span>CPM machine</span><input id="su-cpm" type="checkbox"></div>
+  <div class="yn"><span>Cold therapy machine (in addition to ice packs)</span><input id="su-gr" type="checkbox"></div></div>
+  <div class="card"><div class="yn" style="border:0"><span>I understand this app is a log, not medical advice, and I'll follow my surgeon's and therapist's instructions.</span><input id="su-ok" type="checkbox"></div>
+  <button class="pri big" data-act="setupSave" style="width:100%;margin-top:8px">Start</button><p class="mut" id="suMsg" aria-live="polite"></p>
+  <p class="mut" style="margin-bottom:0">Moving from another phone? <label for="bkFile2" style="color:var(--blue);text-decoration:underline;cursor:pointer">Restore a backup file</label><input id="bkFile2" type="file" accept=".json,application/json" hidden></p>
+  ${impBk?`<div class="alert" style="background:var(--blueb);color:var(--ink)">Restore the backup from ${esc(impBk.when)} (${impBk.n} days of logs)?<p><button class="pri" data-act="bkApply">Restore</button> <button data-act="bkCancel">Cancel</button></p></div>`:''}</div>`;
+}
+/* ---------- care: appointments, questions, milestones ---------- */
+function apptNextHTML(){const now=key(new Date()),up=(S.appts||[]).filter(a=>a.date>=now).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1)[0];if(!up||between(now,up.date)>7)return '';
+  return `<div class="next" style="background:var(--soft);margin-top:8px"><div><div class="mut">${up.date==now?'Today':between(now,up.date)==1?'Tomorrow':fmtShort(up.date)}${up.time?' · '+clock(hm(up.time)):''}</div><div class="t" style="color:var(--ink);font-size:18px">${esc(up.type)}${up.where?' · '+esc(up.where):''}</div></div><button data-act="tab" data-v="visits">Details</button></div>`}
+function apptHTML(){const now=key(new Date()),L=(S.appts||[]).map((a,i)=>({...a,i})).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1),up=L.filter(a=>a.date>=now),past=L.filter(a=>a.date<now).reverse(),F=apptForm;
+  const row=a=>`<li style="align-items:flex-start"><span><b>${fmtShort(a.date)}${a.time?', '+clock(hm(a.time)):''}</b> · ${esc(a.type)}${a.where?'<br><span class="mut">'+esc(a.where)+'</span>':''}${a.notes?'<br><span class="mut">'+esc(a.notes)+'</span>':''}</span><button data-act="apEdit" data-i="${a.i}">Edit</button></li>`;
+  return `<div class="card"><h2>Appointments <small>${up.length} upcoming</small></h2>
+  ${up.length?`<ul class="list" style="margin-top:0">${up.map(row).join('')}</ul>`:'<p class="mut" style="margin-top:0">No upcoming appointments.</p>'}
+  ${F?`<div class="g2" style="margin-top:10px"><label class="f">Date<input id="ap-date" type="date" value="${esc(F.date||'')}"></label><label class="f">Time<input id="ap-time" type="time" value="${esc(F.time||'')}"></label>
+  <label class="f">Type<select id="ap-type">${APPT_T.map(t=>`<option ${F.type==t?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">Where / who<input id="ap-where" value="${esc(F.where||'')}"></label>
+  <label class="f full">Notes<input id="ap-notes" value="${esc(F.notes||'')}" placeholder="e.g. bring medicine list"></label></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="pri" data-act="apSave" style="flex:1">Save</button>${F.i!=null?'<button data-act="apDel">Remove</button>':''}<button data-act="apCancel">Cancel</button></div>`:'<button data-act="apNew" style="margin-top:8px">＋ Add appointment</button>'}
+  ${past.length?`<details style="margin-top:6px"><summary>Past (${past.length})</summary><ul class="list">${past.map(row).join('')}</ul></details>`:''}</div>`}
+function qHTML(){const Q=(S.qs||[]).map((q,i)=>({...q,i})),open=Q.filter(q=>!q.done),done=Q.filter(q=>q.done);
+  const row=q=>`<li style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-qd="${q.i}" ${q.done?'checked':''} aria-label="Asked" style="margin-top:2px"><span style="flex:1">${esc(q.text)}</span><button data-act="qDel" data-i="${q.i}">Remove</button></div>${q.done?`<input data-qa="${q.i}" placeholder="What they said (optional)" value="${esc(q.ans||'')}" style="margin-top:6px">`:''}</li>`;
+  return `<div class="card"><h2>Questions for your care team <small>${open.length} to ask</small></h2>
+  <div style="display:flex;gap:8px"><input id="qIn" placeholder="e.g. When can I drive again?" aria-label="New question"><button class="pri" data-act="qAdd" style="flex:none">Add</button></div>
+  <ul class="list">${open.map(row).join('')}</ul>${done.length?`<details><summary>Asked (${done.length})</summary><ul class="list">${done.map(row).join('')}</ul></details>`:''}</div>`}
+function msHTML(){const M=S.ms||[];
+  return `<div class="card"><h2>Milestones <small>${M.filter(m=>m.date).length} of ${M.length}</small></h2><ul class="list" style="margin-top:0">${M.map((m,i)=>`<li><span>${m.date?'<b style="color:var(--ok)">✓</b> ':''}${esc(m.label)}${m.date?`<br><span class="mut">${fmtShort(m.date)} · day ${between(SURGERY,m.date)}</span>`:''}</span>
+  ${m.date?`<span style="display:flex;gap:6px;flex:none"><input type="date" data-ms="${i}" value="${m.date}" min="${SURGERY}" max="${today}" aria-label="Date reached" style="width:150px"><button data-act="msClear" data-i="${i}" aria-label="Not yet">✕</button></span>`:`<span style="display:flex;gap:6px;flex:none;align-items:end"><label class="f" style="font-size:13px">Pick date<input type="date" data-ms="${i}" min="${SURGERY}" max="${today}" aria-label="Date reached: ${esc(m.label)}" style="width:150px"></label><button data-act="msDone" data-i="${i}">Today</button></span>`}</li>`).join('')}</ul>
+  <div style="display:flex;gap:8px;margin-top:8px"><input id="msIn" placeholder="Add your own milestone" aria-label="New milestone"><button data-act="msAdd" style="flex:none">Add</button></div></div>`}
+function msDoneHTML(){const M=(S.ms||[]).filter(m=>m.date).sort((a,b)=>a.date<b.date?-1:1);if(!M.length)return '';
+  return `<div class="card"><h2>Milestones reached</h2><ul class="list" style="margin-top:0">${M.map(m=>`<li><span>${esc(m.label)}</span><span class="mut">${fmtShort(m.date)} · day ${between(SURGERY,m.date)}</span></li>`).join('')}</ul></div>`}
+/* ---------- incision photos (this device only) ---------- */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('pt-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+  all(){return this.tx('readonly',s=>s.getAll())},put(o){return this.tx('readwrite',s=>s.put(o))},del(id){return this.tx('readwrite',s=>s.delete(id))}};
+let photoOK=true;
+IDB.all().then(L=>{photos=(L||[]).map(p=>({...p,url:URL.createObjectURL(p.blob)}));if(view=='health'&&!typing())render()}).catch(()=>{photoOK=false});
+async function addPhoto(f){try{const bm=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));const o={id:'p'+Date.now(),date:hd,at:Date.now(),blob};await IDB.put(o);photos.push({...o,url:URL.createObjectURL(blob)})}catch(e){photoOK=false}render()}
+function photosHTML(){const L=photos.slice().sort((a,b)=>b.at-a.at),v=photos.find(p=>p.id==viewPhoto),first=photos.slice().sort((a,b)=>a.at-b.at)[0];
+  return `<div class="card"><h2>Incision photos <small>stay on this device</small></h2>
+  ${photoOK?`<label for="incPic" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--soft);cursor:pointer"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add photo for ${hd==today?'today':fmtShort(hd)}</label><input id="incPic" type="file" accept="image/*" capture="environment" hidden>`:'<p class="mut">Photos can\'t be saved in this browser.</p>'}
+  ${L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px">${L.map(p=>`<button data-act="phView" data-id="${p.id}" style="padding:0;height:auto;background:none;display:flex;flex-direction:column;gap:2px;font-size:13px"><img src="${p.url}" alt="Incision photo, ${fmtShort(p.date)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">${md(p.date)} · day ${between(SURGERY,p.date)}</button>`).join('')}</div>`:'<p class="mut">Same spot and lighting each time makes changes easier to see. Show your care team if anything looks redder, wider or is draining.</p>'}
+  ${v?`<div role="dialog" aria-label="Photo" style="position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.92);display:flex;flex-direction:column;padding:16px;gap:10px;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;color:#fff"><b>${fmtShort(v.date)} · day ${between(SURGERY,v.date)}</b><button data-act="phClose">Close</button></div>
+    <div style="display:grid;grid-template-columns:${first&&first.id!=v.id?'1fr 1fr':'1fr'};gap:8px;flex:1;min-height:0">${first&&first.id!=v.id?`<figure style="margin:0;color:#ccc;font-size:13px"><img src="${first.url}" alt="First photo" style="width:100%;border-radius:10px">First · ${md(first.date)}</figure>`:''}<figure style="margin:0;color:#ccc;font-size:13px"><img src="${v.url}" alt="Selected photo" style="width:100%;border-radius:10px">${md(v.date)}</figure></div>
+    <button data-act="phDel" data-id="${v.id}" style="align-self:flex-start">Delete photo</button></div>`:''}</div>`}
+/* ---------- backup, files, reminders ---------- */
+async function saveFile(name,data,type){
+  if(HOSTED){try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:name,data});return 'saved'}}catch(e){if(e&&e.code=='declined')return 'declined';throw e}}
+  const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);return 'saved'}
+async function bkExport(){const m=$('#bkMsg');try{const r=await saveFile('recovery-backup-'+today+'.json',JSON.stringify({app:'recovery-tracker',v:2,exported:new Date().toISOString(),S,days}),'application/json');if(m)m.textContent=r=='declined'?'Cancelled.':'Backup saved. Keep the file somewhere safe, like email or cloud storage.'}catch(e){if(m)m.textContent='Couldn\'t save the backup ('+((e&&(e.code||e.message))||'error')+').'}}
+function bkRead(f){const rd=new FileReader();rd.onload=()=>{try{const b=JSON.parse(rd.result);if(!b||!b.S||!b.days)throw 0;impBk={b,when:b.exported?new Date(b.exported).toLocaleString():'an earlier date',n:Object.keys(b.days).length}}catch(e){impBk=null;const m=$('#bkMsg')||$('#suMsg');if(m)m.textContent='That file isn\'t a backup from this app.';return}render()};rd.readAsText(f)}
+function bkApply(){const b=impBk.b;S={...DEF,...b.S};days=b.days||{};impBk=null;save('settings');Object.keys(days).forEach(k=>saveK(k));applyProfile();view='today';render()}
+function remindTick(){if(!S.remind)return;const d=days[today];if(!d)return;const nowM=new Date().getHours()*60+new Date().getMinutes();
+  schedFor(d).forEach(x=>{const id=today+x.t+x.i;if(!x.tk&&tmin(x.t)==nowM&&!reminded[id]){reminded[id]=1;chime(x.m.name+' is due');
+    try{if(!HOSTED&&'Notification' in window&&Notification.permission=='granted'&&document.hidden)new Notification('Medicine due',{body:x.m.name+(x.m.strength?' '+x.m.strength:'')+' · '+clock(nowM)})}catch(e){}}})}
+/* ---------- interval timer ---------- */
+function openTimer(id,slot){const e=E(id),p=S.pref[id]||{};T={id,slot:slot||null,reps:p.reps||e.reps[0],hold:p.hold||e.hold[0],rest:+S.rest,phase:'setup',rep:0};unlock();$('#timer').hidden=false;paint()}
+function closeTimer(){T=null;$('#timer').hidden=true;$('#timer').className='';sleepLock();render()}
+function go(ph,sec){T.phase=ph;T.dur=sec;T.end=Date.now()+sec*1000;T.last=null;
+  if(ph=='hold'){beep(880,250);buzz(200);say('Hold')}else if(ph=='rest'){beep(520,250);buzz([80,60,80]);say('Relax')}else if(ph=='ready')say('Get ready');paint()}
+function next(){if(T.phase=='ready'||T.phase=='rest')go('hold',T.hold);else if(T.phase=='hold'){if(T.rep>=T.reps)finish();else{T.rep++;T.rest>0?go('rest',T.rest):go('hold',T.hold)}}}
+function logSet(reps){const d=D();d.sets.push({ex:T.id,slot:T.slot,reps,hold:T.hold,at:Date.now()});saveDay()}
+function finish(){logSet(T.reps);T.phase='done';beep(660,180);setTimeout(()=>beep(990,400),220);buzz([200,100,200]);say('Set complete');sleepLock();paint()}
+function paint(){
+  const e=E(T.id),el=$('#timer');el.className=T.phase;
+  const top=`<div class="ttop"><h2>${esc(e.short)}</h2><button data-act="tclose" aria-label="Close timer">Close</button></div>`;
+  if(T.phase=='setup'){const st=(k,l,h)=>`<div class="step"><div><b>${l}</b><div class="mut">${h}</div></div><button data-act="adj" data-k="${k}" data-d="-1" aria-label="Less">−</button><output>${T[k]}</output><button data-act="adj" data-k="${k}" data-d="1" aria-label="More">+</button></div>`;
+    $('#tin').innerHTML=top+`<p class="how">${esc(e.how)}</p>${st('reps','Reps','Sheet: '+rng(e.reps))}${st('hold','Hold (sec)','Sheet: '+rng(e.hold))}${st('rest','Rest (sec)','Between reps')}
+    <p class="mut" style="margin:0">Done today: ${cnt(D(),T.id)} of ${rng(e.daily)} sets · about ${mmss(S.ready+T.reps*T.hold+(T.reps-1)*T.rest)} per set</p>
+    <button class="pri big" data-act="begin">Begin set</button><button data-act="quick">Log a set without the timer</button>`;return}
+  if(T.phase=='done'){$('#tin').innerHTML=top+`<div style="text-align:center;margin:auto 0"><div class="sec" style="color:var(--ok)">✓</div><p class="ph">Set logged</p><p class="rep">${esc(e.short)}: ${cnt(D(),T.id)} of ${rng(e.daily)} sets today</p></div><button class="pri big" data-act="tclose">Done</button>`;return}
+  if(T.phase=='stopped'){const n=T.done;$('#tin').innerHTML=top+`<div style="margin:auto 0;text-align:center"><p class="ph">Stopped at ${n} of ${T.reps} reps</p><p class="mut">Log what you finished as a set?</p></div>
+    <div class="ctl" style="grid-template-columns:1fr 1fr">${n?`<button class="pri" data-act="logpart">Log ${n} reps</button>`:''}<button data-act="tclose">Don't log</button></div>`;return}
+  const lab={ready:'Get ready',hold:'Hold',rest:'Relax'}[T.phase];
+  $('#tin').innerHTML=top+`<div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--soft)" stroke-width="14"/><circle id="arc" cx="100" cy="100" r="90" fill="none" stroke="${T.phase=='hold'?'var(--coral)':'var(--blue)'}" stroke-width="14" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg>
+  <div class="mid"><div class="ph">${lab}</div><div class="sec" id="tsec">${Math.ceil(T.dur)}</div><div class="rep">Rep ${T.rep} of ${T.reps}</div></div></div>
+  <div class="ctl"><button data-act="pause">${T.paused?'Resume':'Pause'}</button><button data-act="skip">Skip ▸</button><button data-act="stop">Stop</button></div>`;tickUI();
+}
+function tickUI(){if(!T||!T.end)return;const left=T.paused?T.left:(T.end-Date.now())/1000;const s=$('#tsec'),a=$('#arc');
+  if(s)s.textContent=Math.max(0,Math.ceil(left));if(a)a.setAttribute('stroke-dashoffset',(565.5*(1-Math.max(0,left)/T.dur)).toFixed(1));
+  const w=Math.ceil(left);if(!T.paused&&w<=3&&w>0&&w!==T.last&&T.phase!='hold'){T.last=w;beep(440,90,.15)}}
+setInterval(()=>{if(T&&['ready','hold','rest'].includes(T.phase)&&!T.paused){if(Date.now()>=T.end)next();else tickUI()}},100);
+setInterval(()=>{ /* CPM, ice and elliptical clocks; day rollover */
+  if(key(new Date())!==today&&!T&&!typing()){if(hd==today)hd=key(new Date());render();return}
+  const d=days[today];if(!d)return;let changed=false;
+  (d.ice||[]).forEach(x=>{if(x.end)return;const left=(x.start+S.iceLen*6e4-Date.now())/1000;
+    if(left<=0){x.end=x.start+S.iceLen*6e4;saveDay();chime(ICE[x.type]+' session complete');changed=true}
+    else{const el=$('#ice-'+x.type);if(el)el.textContent=mmss(left)+' left'}});
+  {const r=(d.ell||[]).find(x=>!x.end),el=$('#ellClock');if(r&&el&&!r.pausedAt)el.textContent=mmss(ellSecs(r))}
+  d.cpm.forEach((c,i)=>{if(!c||c.done||!c.start||c.pausedAt)return;const left=cpmLeft(c);
+    if(left<=0){c.done=true;c.end=Date.now();saveDay();chime('CPM session complete');changed=true}
+    else{const el=$('#cl'+i);if(el)el.textContent=mmss(left)+' left'}});
+  if(changed&&view=='today'&&!T&&!typing())render();
+  remindTick();
+},1000);
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=D(),i=+b.dataset.i,H=dayOf(hd);
+  const A={
+  tab:()=>{view=b.dataset.v;medMsg='';if(view!='settings'&&!b.dataset.go)medForm=medForm&&view=='settings'?medForm:null;render();scrollTo(0,0);if(b.dataset.go){const el=$('#'+b.dataset.go+'Card');if(el)el.scrollIntoView()}if(view=='health')gAuto()},
+  gSync:()=>gSync(false),
+  setupSave:()=>{const dt=$('#su-date').value,m=$('#suMsg');if(!dt){m.textContent='Enter your surgery date.';return}if(!$('#su-ok').checked){m.textContent='Please check the box above to continue.';return}
+    const j=$('#su-joint').value;Object.assign(S,{setup:true,patient:$('#su-name').value.trim(),surgery:dt,joint:j,side:$('#su-side').value,start:$('#su-start').value||'09:00',cpmOn:$('#su-cpm').checked,cpmStart:dt,iceGr:$('#su-gr').checked,ellFrom:dt});
+    S.program=$('#su-starter').checked?STARTER.map(e=>({...e})):[];S.ms=msDefaults(j);save('settings');applyProfile();view=S.program.length?'today':'settings';render();scrollTo(0,0)},
+  progAdd:()=>{S.program=[...(S.program||[]),{id:'x'+Date.now(),name:'',short:'',reps:[0,0],hold:[0,0],daily:[1,1],how:'',_new:true}];save('settings');applyProfile();render();const L=document.querySelectorAll('#progCard details');if(L.length)L[L.length-1].scrollIntoView({block:'center'})},
+  progDel:()=>{S.program=(S.program||[]).filter((_,j)=>j!==i);save('settings');applyProfile();render()},
+  progStarter:()=>{S.program=[...(S.program||[]),...STARTER.filter(x=>!(S.program||[]).some(e=>e.id==x.id)).map(e=>({...e}))];progMsg='Added 5 common knee exercises. Change the numbers to match your PT\'s sheet, and remove any you weren\'t given.';save('settings');applyProfile();render()},
+  apNew:()=>{apptForm={type:'Physical therapy',date:today};render()},
+  apEdit:()=>{apptForm={...(S.appts||[])[i],i};render()},
+  apCancel:()=>{apptForm=null;render()},
+  apSave:()=>{const dt=$('#ap-date').value;if(!dt){$('#ap-date').focus();return}const o={date:dt,time:$('#ap-time').value,type:$('#ap-type').value,where:$('#ap-where').value.trim(),notes:$('#ap-notes').value.trim()};
+    const L=[...(S.appts||[])];if(apptForm.i!=null)L[apptForm.i]=o;else L.push(o);S.appts=L;apptForm=null;save('settings');render()},
+  apDel:()=>{S.appts=(S.appts||[]).filter((_,j)=>j!==apptForm.i);apptForm=null;save('settings');render()},
+  qAdd:()=>{const t=$('#qIn').value.trim();if(!t)return;S.qs=[...(S.qs||[]),{text:t,done:false}];save('settings');render()},
+  qDel:()=>{S.qs=(S.qs||[]).filter((_,j)=>j!==i);save('settings');render()},
+  msDone:()=>{S.ms=(S.ms||[]).map((m,j)=>j==i?{...m,date:today}:m);save('settings');render()},
+  msClear:()=>{S.ms=(S.ms||[]).map((m,j)=>j==i?{...m,date:null}:m);save('settings');render()},
+  msAdd:()=>{const t=$('#msIn').value.trim();if(!t)return;S.ms=[...(S.ms||[]),{id:'c'+Date.now(),label:t,date:null}];save('settings');render()},
+  phView:()=>{viewPhoto=b.dataset.id;render()},
+  phClose:()=>{viewPhoto=null;render()},
+  phDel:()=>{const id=b.dataset.id;IDB.del(id).catch(()=>{});const p=photos.find(x=>x.id==id);if(p)URL.revokeObjectURL(p.url);photos=photos.filter(x=>x.id!=id);viewPhoto=null;render()},
+  bkExport:()=>bkExport(),
+  bkApply:()=>bkApply(),
+  bkCancel:()=>{impBk=null;render()},
+  notifAsk:()=>{try{Notification.requestPermission().then(()=>render())}catch(e){}},
+  impDel:()=>{imp.splice(i,1);if(!imp.length)imp=null;render()},
+  impCancel:()=>{imp=null;impMsg='';render()},
+  impSave:()=>{let n=0;(imp||[]).forEach(r=>{if(!r.date||r.date<SURGERY||r.date>today)return;const d=dayOf(r.date);let ch=false;
+      if(r.h!=null){const s=d.sleep||(d.sleep={});s.h=r.h;s.src='screenshot';ch=true}
+      if(r.steps!=null){d.gsteps={n:r.steps,partial:false,src:'screenshot'};ch=true}
+      if(ch){saveK(r.date);n++}});
+    imp=null;impMsg='Saved '+n+' day'+(n==1?'':'s')+'. Use ‹ above to look at any of them.';render()},
+  open:()=>openTimer(b.dataset.ex,b.dataset.slot),
+  cpmStart:()=>{unlock();d.cpm[i]={start:Date.now(),deg:d.deg??target(today)};saveDay();render()},
+  cpmPause:()=>{const c=d.cpm[i];if(c&&!c.pausedAt){c.pausedAt=Date.now();saveDay()}render()},
+  cpmResume:()=>{const c=d.cpm[i];if(c&&c.pausedAt){c.pausedMs=(c.pausedMs||0)+Date.now()-c.pausedAt;delete c.pausedAt;saveDay()}render()},
+  cpmDone:()=>{d.cpm[i]={...d.cpm[i],done:true,end:Date.now()};saveDay();render()},
+  cpmUndo:()=>{d.cpm[i]=null;saveDay();render()},
+  cpmJump:()=>{const el=$('#cpmCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
+  ellStart:()=>{unlock();(d.ell||(d.ell=[])).push({start:Date.now()});saveDay();render()},
+  ellPause:()=>{const r=(d.ell||[]).find(x=>!x.end);if(r&&!r.pausedAt){r.pausedAt=Date.now();saveDay()}render()},
+  ellResume:()=>{const r=(d.ell||[]).find(x=>!x.end);if(r&&r.pausedAt){r.pausedMs=(r.pausedMs||0)+Date.now()-r.pausedAt;delete r.pausedAt;saveDay()}render()},
+  ellStop:()=>{const r=(d.ell||[]).find(x=>!x.end);if(r){const now=Date.now();if(r.pausedAt){r.pausedMs=(r.pausedMs||0)+now-r.pausedAt;delete r.pausedAt}r.end=now;saveDay();beep(660,180);say('Elliptical logged')}render()},
+  ellDel:()=>{(d.ell||[]).splice(i,1);saveDay();render()},
+  ellAdd:()=>{const m=+$('#ellMins').value;if(m>0){const now=Date.now();(d.ell||(d.ell=[])).push({start:now-m*6e4,end:now,manual:true});saveDay();render()}},
+  del:()=>{d.sets.splice(i,1);saveDay();render()},
+  iceStart:()=>{unlock();(d.ice||(d.ice=[])).push({type:b.dataset.t,start:Date.now()});saveDay();render()},
+  iceStop:()=>{const run=(d.ice||[]).find(x=>x.type==b.dataset.t&&!x.end);if(run){run.end=Date.now();saveDay()}render()},
+  iceDel:()=>{(d.ice||[]).splice(i,1);saveDay();render()},
+  iceAdd:()=>{const m=+$('#iceMins').value,k0=$('#iceDate').value,k=k0>=SURGERY&&k0<=today?k0:today,t=$('#iceTime').value,ty=$('#iceType').value;
+    if(!(m>0)){$('#iceMsg').textContent='Enter how many minutes.';return}
+    const st=stamp(k,t),s={type:ty,start:st.at,end:st.at+m*6e4};if(st.noTime)s.noTime=true;(dayOf(k).ice||(dayOf(k).ice=[])).push(s);saveK(k);
+    iceOpen=k!=today;render();if(k!=today){const el=$('#iceMsg');if(el)el.textContent='Added to '+fmtDate(k)+'.'}},
+  /* health */
+  hdPrev:()=>{const x=parse(hd);x.setDate(x.getDate()-1);hd=key(x)<SURGERY?SURGERY:key(x);food=null;foodMsg='';render()},
+  hdNext:()=>{const x=parse(hd);x.setDate(x.getDate()+1);hd=key(x)>today?today:key(x);food=null;foodMsg='';render()},
+  hdToday:()=>{hd=today;food=null;foodMsg='';render()},
+  warn:()=>{const w=H.warn||(H.warn={});const v=b.dataset.v=='1';w[b.dataset.k]=w[b.dataset.k]===v?null:v;w.at=Date.now();saveK(hd);render()},
+  painV:()=>{painSel=+b.dataset.v;render()},
+  painC:()=>{painCtx=b.dataset.v;render()},
+  painAdd:()=>{if(painSel==null)return;(H.pain||(H.pain=[])).push({...stamp(hd,''),v:painSel,ctx:painCtx});painSel=null;saveK(hd);render()},
+  medAdd:()=>{const n=$('#medName').value.trim();if(!n){$('#medName').focus();return}(H.meds||(H.meds=[])).push({...stamp(hd,$('#medTime').value),name:n,dose:$('#medDose').value.trim()});saveK(hd);render()},
+  medAgain:()=>{const all=[];Object.keys(days).sort().forEach(k=>(days[k].meds||[]).forEach(m=>all.push(m)));const rec=[];all.reverse().forEach(m=>{if(!rec.find(r=>r.name.toLowerCase()==m.name.toLowerCase()))rec.push(m)});const m=rec[i];if(!m)return;(H.meds||(H.meds=[])).push({...stamp(hd,''),name:m.name,dose:m.dose||''});saveK(hd);render()},
+  medNew:()=>{medForm={prn:false,times:[],doses:''};medMsg='';render();const el=$('#m-name');if(el)el.focus()},
+  medEdit:()=>{const m=(S.meds||[])[i];if(!m)return;medForm={...m,times:[...(m.times||[])],doses:(m.doses||[]).join(', '),i};medMsg='';render();const el=$('#m-name');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},
+  medCancel:()=>{medForm=null;medMsg='';render()},
+  medPrnSet:()=>{medForm.prn=b.dataset.v=='1';render()},
+  medTimeAdd:()=>{(medForm.times||(medForm.times=[])).push('');render();const el=$('#m-time-'+(medForm.times.length-1));if(el)el.focus()},
+  medTimeDel:()=>{medForm.times.splice(+b.dataset.k,1);render()},
+  medSave:()=>{const F=medForm||{},n=(F.name||'').trim();if(!n){$('#m-name').focus();return}
+    const times=F.prn?[]:[...new Set((F.times||[]).filter(Boolean))].sort((x,y)=>tmin(x)-tmin(y));
+    const m={name:n,strength:(F.strength||'').trim(),dir:(F.dir||'').trim(),rx:!!F.rx,note:(F.note||'').trim(),prn:!!F.prn||!times.length,times,doses:String(F.doses||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)};
+    S.meds=[...(S.meds||[])];if(F.i!=null)S.meds[F.i]=m;else S.meds.push(m);save('settings');medForm=null;
+    medMsg='Saved '+m.name+(m.prn&&!F.prn?' as "as needed", since no times were set':'')+'.';render()},
+  medDel:()=>{if(medForm&&medForm.i!=null){S.meds=(S.meds||[]).filter((_,j)=>j!==medForm.i);save('settings')}medForm=null;medMsg='Removed. Past doses stay in your log.';render()},
+  medSched:()=>{const m=(S.meds||[])[i],t=b.dataset.t,k=b.dataset.today?today:hd;if(!m)return;const day=dayOf(k);
+    (day.meds||(day.meds=[])).push({...(k==today?stamp(k,''):stamp(k,t)),name:m.name,dose:doseLab(m,+b.dataset.d),slot:t});medMsg='';saveK(k);render()},
+  medLogPrn:()=>{const m=(S.meds||[])[i];if(!m)return;(H.meds||(H.meds=[])).push({...stamp(hd,''),name:m.name,dose:doseLab(m,+b.dataset.d)});medMsg='Logged '+m.name+(hd==today?' at '+tm(Date.now()):'')+'.';saveK(hd);render()},
+  medUndo:()=>{const j=+b.dataset.j,k=b.dataset.today?today:hd;(dayOf(k).meds||[]).splice(j,1);saveK(k);render()},
+  swell:()=>{const s=H.swell||(H.swell={});const v=+b.dataset.v;s.r=s.r===v?null:v;saveK(hd);render()},
+  aid:()=>{walkAid=b.dataset.v;render()},
+  walkAdd:()=>{const m=+$('#walkMin').value;if(!(m>0)){$('#walkMin').focus();return}(H.walk||(H.walk=[])).push({...stamp(hd,''),mins:m,steps:num($('#walkSteps').value),aid:walkAid});saveK(hd);render()},
+  ctr:()=>{const f=b.dataset.f;H[f]=Math.max(0,(H[f]||0)+ +b.dataset.d);saveK(hd);render()},
+  hDel:()=>{const f=b.dataset.f;(H[f]||[]).splice(i,1);saveK(hd);render()},
+  foodNew:()=>{food={serv:1};foodMsg='';render();const el=$('#f-name');if(el)el.focus()},
+  foodCancel:()=>{food=null;foodMsg='';render()},
+  foodSave:()=>{const F=food||{},e={...stamp(hd,''),name:(F.name||'').trim()||'Food',serv:num(F.serv)??1};FOODF.forEach(([k])=>e[k]=num(F[k]));(H.food||(H.food=[])).push(e);food=null;foodMsg='Saved.';saveK(hd);render()},
+  addNote:()=>{const txt=($('#noteIn').value||'').trim();if(!txt)return;(H.notes||(H.notes=[])).push({...stamp(hd,noteTime),text:txt});noteDraft='';noteTime='';saveK(hd);render()},
+  delNote:()=>{(H.notes||[]).splice(i,1);saveK(hd);render()},
+  /* visits */
+  ptSave:()=>{const k0=$('#ptDate').value,k=k0>=SURGERY&&k0<=today?k0:today,nv=id=>num($(id).value);let ty=$('#ptType').value;
+    if(ty=='__new'){ty=$('#ptNewType').value.trim();if(!ty){$('#ptNewType').focus();return}if(!vtypes().includes(ty))S.vtypes=[...(S.vtypes||[]),ty];save('settings')}
+    const v={type:ty,mins:nv('#ptMins'),flex:nv('#ptFlex'),ext:nv('#ptExt'),note:$('#ptNote').value.trim()};
+    if(ptEdit){const L=[...visitsOf(ptEdit.k)];if(ptEdit.k==k){L[ptEdit.i]=v;setVisits(k,L)}else{L.splice(ptEdit.i,1);setVisits(ptEdit.k,L);setVisits(k,[...visitsOf(k),v])}}
+    else setVisits(k,[...visitsOf(k),v]);ptEdit=null;render()},
+  ptEditBtn:()=>{ptEdit={k:b.dataset.k,i:+b.dataset.i};render();$('#ptForm').scrollIntoView({behavior:'smooth'})},
+  ptCancel:()=>{ptEdit=null;render()},
+  ptDel:()=>{const k=b.dataset.k,L=[...visitsOf(k)];L.splice(+b.dataset.i,1);setVisits(k,L);ptEdit=null;render()},
+  vtDel:()=>{S.vtypes=(S.vtypes||[]).filter((_,j)=>j!==i);save('settings');render()},
+  resetEx:()=>{S.ex={};S.pref={};save('settings');render()},
+  pdf:()=>pdfGo(b),
+  /* timer */
+  adj:()=>{const k=b.dataset.k;T[k]=Math.max(k=='rest'?0:1,T[k]+ +b.dataset.d);paint()},
+  begin:()=>{S.pref[T.id]={reps:T.reps,hold:T.hold};S.rest=T.rest;save('settings');unlock();wake();T.rep=1;S.ready>0?go('ready',+S.ready):go('hold',T.hold)},
+  quick:()=>{logSet(T.reps);T.phase='done';paint()},
+  pause:()=>{if(T.paused){T.end=Date.now()+T.left*1000;T.paused=false}else{T.left=(T.end-Date.now())/1000;T.paused=true}paint()},
+  skip:()=>next(),
+  stop:()=>{T.done=Math.max(0,T.rep-1);T.end=null;T.phase='stopped';try{speechSynthesis.cancel()}catch(e){}paint()},
+  logpart:()=>{logSet(T.done);T.phase='done';paint()},
+  tclose:()=>closeTimer()};
+  if(A[a])A[a]();
+});
+document.addEventListener('change',ev=>{
+  const t=ev.target,H=dayOf(hd);
+  if(t.id=='ptType'){const w=$('#ptNewWrap');if(w){w.hidden=t.value!='__new';if(!w.hidden)$('#ptNewType').focus()}}
+  else if(t.id=='degIn'){const d=D();d.deg=t.value===''?null:+t.value;saveDay()}
+  else if(t.id=='hdIn'&&t.value){hd=t.value<SURGERY?SURGERY:t.value>today?today:t.value;food=null;foodMsg='';render()}
+  else if(t.id=='swInch'){const s=H.swell||(H.swell={});s.inch=num(t.value);saveK(hd)}
+  else if(t.id=='slH'||t.id=='slW'){const s=H.sleep||(H.sleep={});s[t.id=='slH'?'h':'w']=num(t.value);if(t.id=='slH')s.src=s.h==null?null:'manual';saveK(hd)}
+  else if(t.id=='foodPic'&&t.files&&t.files[0])scanLabel(t.files[0]);
+  else if(t.id=='gPics'&&t.files&&t.files.length)importShots([...t.files]);
+  else if(t.id=='medPic'&&t.files&&t.files[0])scanMed(t.files[0]);
+  else if(t.id=='m-rx'&&medForm)medForm.rx=t.checked;
+  else if(t.dataset.s){const k=t.dataset.s;S[k]=t.type=='checkbox'?t.checked:t.type=='number'?(t.value===''?'':+t.value):t.value;if(k=='cardioOn'&&S.cardioOn&&!S.ellFrom)S.ellFrom=today;if(k=='cpmOn'&&S.cpmOn&&!S.cpmStart)S.cpmStart=today;save('settings');applyProfile();if(['cpmOn','iceGr','cardioOn','joint'].includes(k))render()}
+  else if(t.dataset.sn){S.iceNames={...(S.iceNames||{}),[t.dataset.sn]:t.value.trim()};save('settings');applyProfile()}
+  else if(t.dataset.pi!=null){const p=(S.program||[])[+t.dataset.pi];if(!p)return;const f=t.dataset.pf;if(t.dataset.pj!=null){const a=[...(p[f]||[0,0])];a[+t.dataset.pj]=Math.max(0,num(t.value)??0);if(a[0]>a[1])a[1-(+t.dataset.pj)]=a[+t.dataset.pj];p[f]=a}else p[f]=t.value.trim();if(f=='name'&&!p.short)p.short=p.name.slice(0,30);delete p._new;save('settings');applyProfile()}
+  else if(t.dataset.qd!=null){S.qs=(S.qs||[]).map((q,j)=>j==+t.dataset.qd?{...q,done:t.checked}:q);save('settings');render()}
+  else if(t.dataset.qa!=null){S.qs=(S.qs||[]).map((q,j)=>j==+t.dataset.qa?{...q,ans:t.value.trim()}:q);save('settings')}
+  else if(t.dataset.ms!=null&&t.value){S.ms=(S.ms||[]).map((m,j)=>j==+t.dataset.ms?{...m,date:t.value}:m);save('settings');render()}
+  else if((t.id=='bkFile'||t.id=='bkFile2')&&t.files&&t.files[0])bkRead(t.files[0]);
+  else if(t.id=='incPic'&&t.files&&t.files[0])addPhoto(t.files[0]);
+  else if(t.id=='sheetPic'&&t.files&&t.files.length)scanSheet([...t.files]);
+  else if(t.dataset.ex&&t.dataset.f){const id=t.dataset.ex,f=t.dataset.f,j=+t.dataset.j,e=E(id);const v=Math.max(0,+t.value||0);
+    const o=S.ex[id]||(S.ex[id]={});o[f]=[...e[f]];o[f][j]=v;if(o[f][0]>o[f][1])o[f][1-j]=v;delete S.pref[id];save('settings')}
+});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id&&t.id.startsWith('m-time-')&&medForm){medForm.times[+t.id.slice(7)]=t.value;return}if(t.id&&t.id.startsWith('m-')&&t.id!='m-rx'&&medForm){medForm[t.id.slice(2)]=t.value;return}const im=t.id&&t.id.match(/^i-([dhs])-(\d+)$/);if(im&&imp&&imp[+im[2]]){const r=imp[+im[2]];if(im[1]=='d')r.date=t.value;else r[im[1]=='h'?'h':'steps']=num(t.value);return}if(t.id=='noteIn')noteDraft=t.value;else if(t.id=='noteTime')noteTime=t.value;else if(t.id&&t.id.startsWith('f-')&&food)food[t.id.slice(2)]=t.value});
+document.addEventListener('toggle',ev=>{if(ev.target.id=='iceForm')iceOpen=ev.target.open},true);
+document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&T)closeTimer()});
+render();
+if(!HOSTED&&'serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
