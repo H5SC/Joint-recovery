@@ -225,7 +225,8 @@ const PROC={knee:'Knee replacement',hip:'Hip replacement',other:'Joint surgery'}
 const MSL={common:['Home from the hospital','Staples or stitches out','First outpatient PT visit','Walking with a walker','Walking with a cane','Walking without an aid','Stairs, one foot per step'],
   knee:['Bending to 90°','Bending to 110°','Straightening fully (0°)'],hip:['Putting on socks and shoes on your own','Getting in and out of a car on your own'],end:['Driving again','Back to work']};
 const msDefaults=j=>[...MSL.common,...(MSL[j]||[]),...MSL.end].map((label,i)=>({id:'m'+i,label,date:null}));
-const APPT_T=['Surgeon','Physical therapy','Primary care','Other'];
+const APPT_T=['Physical therapy','Laser therapy','Doctor visit'];
+const apType=t=>t=='Surgeon'||t=='Primary care'?'Doctor visit':t||'Visit';
 const DEF={setup:false,surgery:'',joint:'knee',side:'',patient:'',ptClinic:'',ptName:'',start:'09:00',end:'20:30',iceLen:30,iceGr:false,iceNames:{gr:'Cold therapy machine',pack:'Ice pack'},cardioOn:false,cardioName:'Bike or elliptical',ellTarget:5,ellFrom:'',cpmOn:false,cpmStart:'',cpmDeg:45,cpmInc:5,cpmMax:'',cpmN:4,cpmMin:60,rest:3,ready:5,sound:true,voice:true,remind:true,surgeonPhone:'',program:[],prior:[],ms:[],appts:[],qs:[],meds:[],ex:{},pref:{}};
 const SEED_PT={};
 const hm=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return (h||0)*60+(m||0)};
@@ -355,7 +356,8 @@ function chime(msg){beep(660,300);setTimeout(()=>beep(990,500),350);buzz([300,15
 const pc=v=>Math.round(v*100)+'%';
 const md=k=>{const d=parse(k);return (d.getMonth()+1)+'/'+d.getDate()};
 const monday=k=>{const d=parse(k);d.setDate(d.getDate()-(d.getDay()+6)%7);return key(d)};
-function dayScore(k){const d=days[k],per={};let sum=0;EX.forEach(b=>{const e=E(b.id),c=cnt(d,b.id),p=e.daily[0]?Math.min(1,c/e.daily[0]):1;per[b.id]={c,p};sum+=p});let n=EX.length;if(ellOn(k)){const m=ellMin(d),t=+S.ellTarget||5;per.ell={c:m,p:Math.min(1,m/t)};sum+=per.ell.p;n++}return {per,total:sum/n,met:Object.values(per).filter(x=>x.p>=1).length,n}}
+function dayScore(k){const d=days[k],per={};let sum=0,n=0;EX.forEach(b=>{const e=E(b.id),c=cnt(d,b.id),p=e.daily[0]?Math.min(1,c/e.daily[0]):1;if(!planned(d,b.id)){per[b.id]={c,p,skip:true};return}per[b.id]={c,p};sum+=p;n++});if(ellOn(k)){const m=ellMin(d),t=+S.ellTarget||5;per.ell={c:m,p:Math.min(1,m/t)};if(planned(d,'ell')){sum+=per.ell.p;n++}else per.ell.skip=true}return {per,total:n?sum/n:1,met:Object.values(per).filter(x=>!x.skip&&x.p>=1).length,n}}
+const planned=(d,id)=>!(d&&(d.skip||[]).includes(id));
 function hOf(k){const d=days[k];if(!d)return null;const p=(d.pain||[]).map(x=>x.v),fd=d.food||[],fs=f=>fd.reduce((a,x)=>a+(+x[f]||0)*(+x.serv||1),0);
   return {pa:p.length?r1(p.reduce((a,b)=>a+b,0)/p.length):null,pm:p.length?Math.max(...p):null,sw:d.swell&&d.swell.r!=null?d.swell.r:null,inch:d.swell?d.swell.inch:null,
     walk:(d.walk||[]).reduce((a,x)=>a+(+x.mins||0),0),steps:d.gsteps?d.gsteps.n:(d.walk||[]).reduce((a,x)=>a+(+x.steps||0),0),sleep:d.sleep&&d.sleep.h!=null?d.sleep.h:null,wakes:d.sleep?d.sleep.w:null,
@@ -378,7 +380,7 @@ function render(){
 function alertHTML(d){const w=d&&d.warn;if(!w)return '';if(w.chest)return `<div class="alert" role="alert">Call 911 now.<p>Chest pain or trouble breathing after surgery can mean a blood clot in the lungs.</p></div>`;
   const y=WARN.filter(x=>w[x[0]]===true);if(!y.length)return '';return `<div class="alert" role="alert">Call your surgeon's office today.<p>You marked: ${y.map(x=>esc(x[2].toLowerCase())).join(', ')}.${S.surgeonPhone?' Office: '+esc(S.surgeonPhone)+'.':' Add their number in Settings to see it here.'}</p></div>`}
 function nextUp(d){const sh=shift(),nowM=new Date().getHours()*60+new Date().getMinutes();
-  const undone=SCHED.filter(s=>s.cpm!=null?!(d.cpm[s.cpm]||{}).done:s.ex.some(id=>!slotDone(d,s.k+'-'+id)));
+  const undone=SCHED.filter(s=>s.cpm!=null?!(d.cpm[s.cpm]||{}).done:s.ex.some(id=>planned(d,id)&&!slotDone(d,s.k+'-'+id)));
   return undone.find(s=>s.m+sh>=nowM-45)||undone[0]||null}
 function tileHTML(d,i){
   const c=d.cpm[i]||{},mins=+S.cpmMin;
@@ -393,7 +395,7 @@ function rToday(d){
   const nowIdx=SCHED.findIndex((s,i)=>nowM<(SCHED[i+1]?SCHED[i+1].m+sh:1440)&&nowM>=s.m+sh-30);
   const iceTot=iceMin(d,'gr')+iceMin(d,'pack'),C=263.9;
   if(!SCHED.length)return void($('#v-today').innerHTML=`${alertHTML(d)}<div class="card"><h2>Welcome</h2><p>Add your PT's exercises${S.cpmOn?'':' (and a CPM machine if you use one)'} in Settings and your day will fill in here.</p><button class="pri" data-act="tab" data-v="settings" data-go="prog">Set up exercises</button></div>${medNextHTML(d)?'<div class="card">'+medNextHTML(d)+'</div>':''}${apptNextHTML()?'<div class="card">'+apptNextHTML()+'</div>':''}`);
-  const nuHTML=nu?`<div class="next"><div><div class="mut">Up next · ${clock(nu.m+sh)}</div><div class="t">${nu.cpm!=null?'CPM session '+(nu.cpm+1):nu.ex.filter(id=>!slotDone(d,nu.k+'-'+id)).map(id=>esc(E(id).short)).join(', ')}</div></div>${nu.cpm!=null?`<button class="pri" data-act="cpmJump">Go to CPM</button>`:`<button class="pri" data-act="open" data-ex="${nu.ex.find(id=>!slotDone(d,nu.k+'-'+id))}" data-slot="${nu.k}-${nu.ex.find(id=>!slotDone(d,nu.k+'-'+id))}">Start</button>`}</div>`:`<div class="next"><div class="t">Everything on today's schedule is done.</div></div>`;
+  const nuHTML=nu?`<div class="next"><div><div class="mut">Up next · ${clock(nu.m+sh)}</div><div class="t">${nu.cpm!=null?'CPM session '+(nu.cpm+1):nu.ex.filter(id=>planned(d,id)&&!slotDone(d,nu.k+'-'+id)).map(id=>esc(E(id).short)).join(', ')}</div></div>${nu.cpm!=null?`<button class="pri" data-act="cpmJump">Go to CPM</button>`:`<button class="pri" data-act="open" data-ex="${nu.ex.find(id=>planned(d,id)&&!slotDone(d,nu.k+'-'+id))}" data-slot="${nu.k}-${nu.ex.find(id=>planned(d,id)&&!slotDone(d,nu.k+'-'+id))}">Start</button>`}</div>`:`<div class="next"><div class="t">Everything on today's schedule is done.</div></div>`;
   $('#v-today').innerHTML=`${alertHTML(d)}
   <div class="card"><div class="hero"><div class="hring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--soft)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="${sc.total>=1?'var(--ok)':'var(--blue)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-sc.total)).toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b>${pc(sc.total)}</b></div>
   <div><div style="font-size:20px;font-weight:700;line-height:1.2">${sc.met} of ${sc.n} exercise goals met</div>
@@ -406,9 +408,10 @@ function rToday(d){
 
   <div class="card"><h2>Exercises <small>${EX.length?'tap ＋ Set to open the timer':''}</small></h2>
   ${EX.length?'':'<p class="mut" style="margin-top:0">No exercises yet. Add the ones from your PT\'s home program in Settings.</p><button class="pri" data-act="tab" data-v="settings" data-go="prog">Add exercises</button>'}
-  ${EX.map(b=>{const e=E(b.id),c=cnt(d,b.id),pct=Math.min(100,c/e.daily[1]*100);return `<div class="row"><div><b>${esc(e.short)}</b><div class="mut">${rng(e.reps)} reps · ${rng(e.hold)}s hold · <span class="cnt">${c}</span> of ${rng(e.daily)} sets</div></div>
-  <button class="pri" data-act="open" data-ex="${b.id}">＋ Set</button><div class="bar"><i class="${c>=e.daily[0]?'full':''}" style="width:${pct}%"></i></div></div>`}).join('')}
-  ${!S.cardioOn?'':(()=>{const m=ellMin(d),t=+S.ellTarget||5,run=(d.ell||[]).find(x=>!x.end);return `<div class="row"><div><b>${esc(CN())}</b><div class="mut">self-added · <span class="cnt">${m}</span> of ${t} min${run?` · <span id="ellClock" style="color:var(--coral);font-weight:700">${mmss(ellSecs(run))}</span>${run.pausedAt?' paused':' running'}`:''}</div></div>
+  ${EX.length?`<p class="mut" style="margin:0 0 4px">Untick anything you won't do today. It drops off today's schedule and doesn't count for or against your progress.</p>`:''}
+  ${EX.map(b=>{const e=E(b.id),c=cnt(d,b.id),pct=Math.min(100,c/e.daily[1]*100),on=planned(d,b.id);return `<div class="row" style="${on?'':'opacity:.55'}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-plan="${b.id}" ${on?'checked':''} aria-label="Plan ${esc(e.short)} today" style="margin-top:3px;flex:none"><div><b>${esc(e.short)}</b><div class="mut">${on?`${rng(e.reps)} reps · ${rng(e.hold)}s hold · <span class="cnt">${c}</span> of ${rng(e.daily)} sets`:'Not planned today'}</div></div></div>
+  <span style="display:flex;gap:6px;flex:none"><button data-act="exEdit" data-ex="${b.id}" aria-label="Edit ${esc(e.short)}">Edit</button>${on?`<button class="pri" data-act="open" data-ex="${b.id}">＋ Set</button>`:''}</span>${on?`<div class="bar"><i class="${c>=e.daily[0]?'full':''}" style="width:${pct}%"></i></div>`:''}</div>`}).join('')}
+  ${!S.cardioOn?'':(()=>{const m=ellMin(d),t=+S.ellTarget||5,run=(d.ell||[]).find(x=>!x.end);return `<div class="row" style="${planned(d,'ell')?'':'opacity:.55'}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-plan="ell" ${planned(d,'ell')?'checked':''} aria-label="Plan ${esc(CN())} today" style="margin-top:3px;flex:none"><div><b>${esc(CN())}</b><div class="mut">${planned(d,'ell')?'':'Not planned today · '}self-added · <span class="cnt">${m}</span> of ${t} min${run?` · <span id="ellClock" style="color:var(--coral);font-weight:700">${mmss(ellSecs(run))}</span>${run.pausedAt?' paused':' running'}`:''}</div></div></div>
   ${run?`<div style="display:flex;gap:6px"><button data-act="${run.pausedAt?'ellResume':'ellPause'}">${run.pausedAt?'Resume':'Pause'}</button><button class="pri" data-act="ellStop">Stop</button></div>`:'<button class="pri" data-act="ellStart">▶ Start</button>'}
   <div class="bar"><i class="${m>=t?'full':''}" style="width:${Math.min(100,m/t*100)}%"></i></div></div>
   <details><summary>${esc(CN())} sessions (${(d.ell||[]).length})</summary><ul class="list">${(d.ell||[]).map((x,i)=>`<li><span>${tm(x.start)} · ${x.end?Math.round(ellSecs(x)/60)+' min':'running'}</span><button data-act="ellDel" data-i="${i}">Remove</button></li>`).join('')}</ul>
@@ -428,9 +431,9 @@ function rToday(d){
 
   <div class="card"><details open><summary>Daily schedule · starts ${clock(hm(S.start))}</summary>
   <p class="mut" style="margin-top:0">Suggested times that hit every daily target. Counts go by sets done, not the clock.</p>
-  <ol class="sched">${SCHED.map((s,i)=>`<li class="${i==nowIdx?'now':''}"><time>${clock(s.m+sh)}</time><div class="chips">${
+  <ol class="sched">${SCHED.map((s,i)=>s.cpm==null&&!s.ex.some(id=>planned(d,id))?'':`<li class="${i==nowIdx?'now':''}"><time>${clock(s.m+sh)}</time><div class="chips">${
     s.cpm!=null?`<button class="chip cp ${(d.cpm[s.cpm]||{}).done?'ok':''}" data-act="cpmJump">CPM session ${s.cpm+1} · ${S.cpmMin} min${tg!=null?' at '+tg+'°':''}</button>`:
-    s.ex.map(id=>{const sl=s.k+'-'+id,ok=slotDone(d,sl);return `<button class="chip ${ok?'ok':''}" data-act="open" data-ex="${id}" data-slot="${sl}">${ok?'✓ ':''}${esc(E(id).short)}</button>`}).join('')}</div></li>`).join('')}</ol></details></div>
+    s.ex.filter(id=>planned(d,id)).map(id=>{const sl=s.k+'-'+id,ok=slotDone(d,sl);return `<button class="chip ${ok?'ok':''}" data-act="open" data-ex="${id}" data-slot="${sl}">${ok?'✓ ':''}${esc(E(id).short)}</button>`}).join('')}</div></li>`).join('')}</ol></details></div>
   <p class="mut" style="text-align:center">${esc(statusText)}</p>`;
 }
 
@@ -516,13 +519,14 @@ const tmin=t=>{const [h,mi]=String(t).split(':').map(Number);return h*60+(mi||0)
 const isPrn=m=>m.prn||!(m.times||[]).filter(Boolean).length;
 const doseLab=(m,j)=>{const c=(m.doses||[])[j];return c?(m.strength?c+' ('+m.strength+')':c):(m.strength||'')};
 const doseIdx=m=>(m.doses&&m.doses.length)?m.doses.map((_,j)=>j):[-1];
-function schedFor(d){const out=[];(S.meds||[]).forEach((m,i)=>{if(!isPrn(m))(m.times||[]).filter(Boolean).forEach(t=>out.push({m,i,t}))});out.sort((a,b)=>tmin(a.t)-tmin(b.t));
+const medOn=(m,k)=>m.active!==false||(!!m.stopped&&!!k&&k<m.stopped);
+function schedFor(d){const out=[];(S.meds||[]).forEach((m,i)=>{if(medOn(m,d&&d.date)&&!isPrn(m))(m.times||[]).filter(Boolean).forEach(t=>out.push({m,i,t}))});out.sort((a,b)=>tmin(a.t)-tmin(b.t));
   return out.map(o=>{const j=(d.meds||[]).findIndex(x=>x.slot==o.t&&String(x.name).toLowerCase()==o.m.name.toLowerCase());return {...o,tk:j>=0?d.meds[j]:null,j}})}
 function medNextHTML(d){const nowM=new Date().getHours()*60+new Date().getMinutes(),open=schedFor(d).filter(x=>!x.tk&&tmin(x.t)>=nowM-240);if(!open.length)return '';
   const due=open.filter(x=>tmin(x.t)<=nowM),x=due[0]||open[0],j0=doseIdx(x.m)[0];
   return `<div class="next" style="background:var(--soft);margin-top:8px"><div><div class="mut">${due.length?'Medicine due':'Next medicine'} · ${clock(tmin(x.t))}</div><div class="t" style="color:${due.length?'var(--coral)':'var(--ink)'};font-size:18px">${esc(x.m.name)}${x.m.strength?' '+esc(x.m.strength):''}${due.length>1?` <span class="mut">+${due.length-1} more</span>`:''}</div></div><button class="pri" data-act="medSched" data-today="1" data-i="${x.i}" data-t="${x.t}" data-d="${j0}">Took it${j0>=0?' · '+esc(x.m.doses[j0]):''}</button></div>`}
 function medCardHTML(d,k,isT,recent,ago){
-  const meds=S.meds||[],nowM=new Date().getHours()*60+new Date().getMinutes(),sched=schedFor(d),prn=meds.map((m,i)=>[m,i]).filter(([m])=>isPrn(m));
+  const meds=S.meds||[],nowM=new Date().getHours()*60+new Date().getMinutes(),sched=schedFor(d),prn=meds.map((m,i)=>[m,i]).filter(([m])=>medOn(m,k)&&isPrn(m));
   const btns=(act,i,t,m)=>doseIdx(m).map(j=>`<button class="pri" data-act="${act}" data-i="${i}"${t?` data-t="${t}"`:''} data-d="${j}">${j<0?(isT?'Took now':'Log dose'):esc(m.doses[j])}</button>`).join('');
   const box='display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:55%';
   const other=recent.map((m,i)=>[m,i]).filter(([m])=>!meds.some(x=>x.name.toLowerCase()==m.name.toLowerCase()));
@@ -545,8 +549,12 @@ function medCardHTML(d,k,isT,recent,ago){
 }
 function medSettingsHTML(){
   const meds=S.meds||[],F=medForm;
-  return `<div class="card" id="medsCard"><h2>Medicines <small>${meds.length} saved</small></h2>
-  ${meds.length?`<ul class="list" style="margin-top:0">${meds.map((m,i)=>`<li style="align-items:flex-start"><span><b>${esc(m.name)}</b>${m.strength?' '+esc(m.strength):''}${m.rx?' <span class="pill">Rx</span>':''}<br><span class="mut">${isPrn(m)?'As needed':m.times.filter(Boolean).sort((a,b)=>tmin(a)-tmin(b)).map(t=>clock(tmin(t))).join(', ')}${(m.doses||[]).length?' · '+m.doses.map(esc).join(' / '):''}</span></span><button data-act="medEdit" data-i="${i}" style="flex:none">Edit</button></li>`).join('')}</ul>`:'<p class="mut" style="margin-top:0">No medicines yet. Add each one from a photo of its label or by hand.</p>'}
+  return `<div class="card" id="medsCard"><h2>Medicines <small>${meds.filter(m=>m.active!==false).length} on schedule${meds.some(m=>m.active===false)?' · '+meds.filter(m=>m.active===false).length+' stopped':''}</small></h2>
+  ${(()=>{const row=([m,i])=>`<li style="align-items:flex-start;${m.active===false?'opacity:.6':''}"><span style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-medon="${i}" ${m.active!==false?'checked':''} aria-label="${esc(m.name)} on schedule" style="margin-top:3px;flex:none"><span><b>${esc(m.name)}</b>${m.strength?' '+esc(m.strength):''}${m.rx?' <span class="pill">Rx</span>':''}<br><span class="mut">${m.active===false?'Stopped'+(m.stopped?' '+fmtShort(m.stopped):''):isPrn(m)?'As needed':m.times.filter(Boolean).sort((a,b)=>tmin(a)-tmin(b)).map(t=>clock(tmin(t))).join(', ')}${(m.doses||[]).length&&m.active!==false?' · '+m.doses.map(esc).join(' / '):''}</span></span></span><button data-act="medEdit" data-i="${i}" style="flex:none">Edit</button></li>`;
+    const L=meds.map((m,i)=>[m,i]),on=L.filter(([m])=>m.active!==false),off=L.filter(([m])=>m.active===false);
+    return !meds.length?'<p class="mut" style="margin-top:0">No medicines yet. Add each one from a photo of its label or by hand.</p>':`<p class="mut" style="margin-top:0">Ticked medicines are on your schedule. Untick one when it's stopped or changed; its past doses stay in your log, and you can tick it again later.</p>
+    ${on.length?`<ul class="list" style="margin-top:0">${on.map(row).join('')}</ul>`:'<p class="mut">No medicines on your schedule right now.</p>'}
+    ${off.length?`<details style="margin-top:6px"><summary>Stopped medicines (${off.length})</summary><ul class="list">${off.map(row).join('')}</ul></details>`:''}`})()}
   ${F?`<div class="g2" style="margin-top:12px"><label class="f full">Medicine name<input id="m-name" value="${esc(F.name||'')}"></label>
     <label class="f">Strength<input id="m-strength" placeholder="e.g. 5 mg" value="${esc(F.strength||'')}"></label>
     <label class="f" style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input id="m-rx" type="checkbox" ${F.rx?'checked':''}>Prescription</label>
@@ -612,7 +620,7 @@ function report(){
   if(logged.length)for(let d=parse(logged[0]);key(d)<=today;d.setDate(d.getDate()+1))ks.push(key(d));
   const sc=Object.fromEntries(ks.map(k=>[k,dayScore(k)]));
   const m=new Map();ks.forEach(k=>{const w=monday(k);if(!m.has(w))m.set(w,[]);m.get(w).push(k)});
-  const wk=[...m].map(([w,arr])=>{const per={};EX.forEach(b=>per[b.id]=arr.reduce((a,k)=>a+sc[k].per[b.id].p,0)/arr.length);const ea=arr.filter(k=>sc[k].per.ell);per.ell=ea.length?ea.reduce((a,k)=>a+sc[k].per.ell.p,0)/ea.length:null;return {w,days:arr,total:arr.reduce((a,k)=>a+sc[k].total,0)/arr.length,per}});
+  const wk=[...m].map(([w,arr])=>{const per={};EX.forEach(b=>{const L=arr.filter(k=>!sc[k].per[b.id].skip);per[b.id]=L.length?L.reduce((a,k)=>a+sc[k].per[b.id].p,0)/L.length:null});const ea=arr.filter(k=>sc[k].per.ell&&!sc[k].per.ell.skip);per.ell=ea.length?ea.reduce((a,k)=>a+sc[k].per.ell.p,0)/ea.length:null;return {w,days:arr,total:arr.reduce((a,k)=>a+sc[k].total,0)/arr.length,per}});
   const overall=ks.length?ks.reduce((a,k)=>a+sc[k].total,0)/ks.length:0,tw=wk.find(w=>w.w==monday(today));
   const st=[...PRIOR.map(p=>p.date),S.cpmStart||SURGERY,SURGERY].sort()[0],ck=[];
   for(let d=parse(st);key(d)<=today;d.setDate(d.getDate()+1)){const k=key(d),c=cpmOf(k);if(c)ck.push([k,c])}
@@ -630,14 +638,14 @@ function rProgress(){
   $('#v-progress').innerHTML=`<div class="card"><h2>Exercise completion</h2>
   <div class="stats"><div><span class="big2">${R.tw?pc(R.tw.total):'—'}</span><span class="mut">This week</span></div><div><span class="big2">${R.ks.length?pc(R.overall):'—'}</span><span class="mut">All tracked days</span></div><div><span class="big2">${R.ks.length}</span><span class="mut">Days tracked</span></div></div>
   <div style="margin-top:14px">${R.ks.length?cols(R.ks.map(k=>[k,R.sc[k].total]),1,pc,v=>v>=1?'full':''):'<p class="mut">Log an exercise set to start the chart.</p>'}</div>
-  <p class="mut" style="margin-bottom:0">100% means at least the minimum daily sets on your home program. Each day averages your exercises, each capped at 100%${S.cardioOn?'; '+esc(CN().toLowerCase())+' counts from '+fmtShort(S.ellFrom||SURGERY):''}. Weeks run Monday to Sunday; * marks today, still in progress.</p></div>
+  <p class="mut" style="margin-bottom:0">100% means at least the minimum daily sets on your home program. Each day averages the exercises you planned that day, each capped at 100%${S.cardioOn?'; '+esc(CN().toLowerCase())+' counts from '+fmtShort(S.ellFrom||SURGERY):''}. Weeks run Monday to Sunday; * marks today, still in progress.</p></div>
   ${pain.length?`<div class="card"><h2>Pain <small>daily average, 0–10</small></h2>${cols(pain,10,v=>v,()=>'hot')}</div>`:''}
   ${slp.length?`<div class="card"><h2>Sleep <small>hours</small></h2>${cols(slp,10,v=>v,null)}</div>`:''}
   ${wlk.length?`<div class="card"><h2>Walking <small>minutes a day</small></h2>${cols(wlk,Math.max(30,...wlk.map(x=>x[1])),v=>v,null)}</div>`:''}
   ${stp.length?`<div class="card"><h2>Steps <small>a day${stp.some(([k])=>days[k]&&days[k].gsteps)?', from Garmin':''}</small></h2>${cols(stp,Math.max(1000,...stp.map(x=>x[1])),v=>v>=1000?r1(v/1000)+'k':v,null)}</div>`:''}
   ${pro.length?`<div class="card"><h2>Protein <small>grams a day, from logged food</small></h2>${cols(pro,Math.max(100,...pro.map(x=>x[1])),v=>v,null)}</div>`:''}
-  ${R.wk.length?`<div class="card"><h2>Weekly completion</h2><div class="scroll"><table class="tbl"><thead><tr><th>Week of</th><th>Days</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.wk.slice().reverse().map(w=>`<tr><td>${md(w.w)}</td><td>${w.days.length}</td><td><b>${pc(w.total)}</b></td>${EX.map(b=>`<td class="${w.per[b.id]>=1?'hit':''}">${pc(w.per[b.id])}</td>`).join('')}${S.cardioOn?`<td class="${w.per.ell>=1?'hit':''}">${w.per.ell==null?'—':pc(w.per.ell)}</td>`:''}</tr>`).join('')}</tbody></table></div></div>
-  <div class="card"><h2>Each day by exercise <small>sets done / minimum</small></h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.ks.slice().reverse().map(k=>`<tr><td>${md(k)}${k==today?'*':''}</td><td><b>${pc(R.sc[k].total)}</b></td>${EX.map(b=>{const p=R.sc[k].per[b.id];return `<td class="${p.p>=1?'hit':''}">${p.c}/${E(b.id).daily[0]}</td>`}).join('')}${!S.cardioOn?'':(()=>{const p=R.sc[k].per.ell;return p?`<td class="${p.p>=1?'hit':''}">${p.c}/${S.ellTarget} min</td>`:'<td>—</td>'})()}</tr>`).join('')}</tbody></table></div></div>`:''}
+  ${R.wk.length?`<div class="card"><h2>Weekly completion</h2><div class="scroll"><table class="tbl"><thead><tr><th>Week of</th><th>Days</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.wk.slice().reverse().map(w=>`<tr><td>${md(w.w)}</td><td>${w.days.length}</td><td><b>${pc(w.total)}</b></td>${EX.map(b=>`<td class="${w.per[b.id]>=1?'hit':''}">${w.per[b.id]==null?'—':pc(w.per[b.id])}</td>`).join('')}${S.cardioOn?`<td class="${w.per.ell>=1?'hit':''}">${w.per.ell==null?'—':pc(w.per.ell)}</td>`:''}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Each day by exercise <small>sets done / minimum</small></h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.ks.slice().reverse().map(k=>`<tr><td>${md(k)}${k==today?'*':''}</td><td><b>${pc(R.sc[k].total)}</b></td>${EX.map(b=>{const p=R.sc[k].per[b.id];return p.skip?'<td class="mut">not planned</td>':`<td class="${p.p>=1?'hit':''}">${p.c}/${E(b.id).daily[0]}</td>`}).join('')}${!S.cardioOn?'':(()=>{const p=R.sc[k].per.ell;return !p?'<td>—</td>':p.skip?'<td class="mut">not planned</td>':`<td class="${p.p>=1?'hit':''}">${p.c}/${S.ellTarget} min</td>`})()}</tr>`).join('')}</tbody></table></div></div>`:''}
   ${R.hl.length?`<div class="card"><h2>Daily health check-in</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Pain avg (high)</th><th>Swelling</th><th>Walk</th><th>Sleep</th><th>Water</th><th>BMs</th><th>Doses</th><th>Protein</th><th>Warnings</th></tr></thead><tbody>${R.hl.slice().reverse().map(([k,h])=>`<tr><td>${md(k)}</td><td>${h.pa!=null?h.pa+' ('+h.pm+')':'—'}</td><td>${h.sw!=null?SW[h.sw]:'—'}${h.inch!=null?' · '+esc(h.inch)+' in':''}</td><td>${h.walk?h.walk+' min':'—'}${h.steps?' · '+h.steps.toLocaleString()+' steps':''}</td><td>${h.sleep!=null?esc(h.sleep)+' h':'—'}</td><td>${h.water||'—'}</td><td>${h.bm}</td><td>${h.meds||'—'}</td><td>${h.nfood?h.pro+' g':'—'}</td><td class="${h.warn.length?'warn':''}">${h.warn.length?h.warn.join(', '):'—'}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${R.ck.length?`<div class="card"><h2>CPM machine</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Hours</th><th>Flex</th></tr></thead><tbody>${R.ck.slice().reverse().map(([k,c])=>`<tr><td>${md(k)}</td><td>${+c.hrs.toFixed(1)}</td><td>${esc(c.deg??'—')}°<span class="fbar" style="width:${Math.round((+c.deg||0)/maxDeg*80)}px"></span></td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${R.ice.length?`<div class="card"><h2>Ice</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Game Ready</th><th>Ice pack</th><th>Sessions</th></tr></thead><tbody>${R.ice.slice().reverse().map(([k,g,p,n])=>`<tr><td>${md(k)}</td><td>${g} min</td><td>${p} min</td><td>${n}</td></tr>`).join('')}</tbody></table></div></div>`:''}
@@ -679,12 +687,12 @@ function makePDF(){
   const msd=(S.ms||[]).filter(m=>m.date).sort((a,b)=>a.date<b.date?-1:1);if(msd.length)tbl('Milestones reached',['Milestone','Date','Day after surgery'],msd.map(m=>[m.label,md(m.date),String(between(SURGERY,m.date))]));
   if(R.pt.length)tbl('Visits',['Date','Type','Length (min)','Flex (deg)','Extension (deg)','Notes'],R.pt.map(([k,p])=>[md(k),p.type||'Visit',p.mins??'-',p.flex??'-',p.ext??'-',p.note||''].map(String)));
   if(R.hl.length)tbl('Daily health check-in',['Date','Pain avg (high)','Swelling','Walk min / steps','Sleep (h)','Water (cups)','BMs','Med doses','Protein (g)','Warning signs'],R.hl.map(([k,h])=>[md(k),h.pa!=null?h.pa+' ('+h.pm+')':'-',h.sw!=null?SW[h.sw]+(h.inch!=null?' '+h.inch+' in':''):'-',(h.walk||'-')+' / '+(h.steps||'-'),h.sleep??'-',h.water||'-',h.bm,h.meds||'-',h.nfood?h.pro:'-',h.warn.join(', ')||'-'].map(String)),null,8);
-  if(R.wk.length)tbl('Weekly completion (Monday to Sunday)',['Week of','Days','Overall',...names],R.wk.map(w=>[md(w.w),w.days.length,pc(w.total),...EX.map(b=>pc(w.per[b.id])),...(S.cardioOn?[w.per.ell==null?'-':pc(w.per.ell)]:[])]));
-  if(R.ks.length)tbl('Each day by exercise (sets done / minimum sets)',['Date','Overall',...names],R.ks.map(k=>[md(k)+(k==today?'*':''),pc(R.sc[k].total),...EX.map(b=>R.sc[k].per[b.id].c+'/'+E(b.id).daily[0]),...(S.cardioOn?[R.sc[k].per.ell?R.sc[k].per.ell.c+'/'+S.ellTarget+' min':'-']:[])]),'* Today, still in progress.');
+  if(R.wk.length)tbl('Weekly completion (Monday to Sunday)',['Week of','Days','Overall',...names],R.wk.map(w=>[md(w.w),w.days.length,pc(w.total),...EX.map(b=>w.per[b.id]==null?'-':pc(w.per[b.id])),...(S.cardioOn?[w.per.ell==null?'-':pc(w.per.ell)]:[])]));
+  if(R.ks.length)tbl('Each day by exercise (sets done / minimum sets)',['Date','Overall',...names],R.ks.map(k=>[md(k)+(k==today?'*':''),pc(R.sc[k].total),...EX.map(b=>R.sc[k].per[b.id].skip?'not planned':R.sc[k].per[b.id].c+'/'+E(b.id).daily[0]),...(S.cardioOn?[!R.sc[k].per.ell?'-':R.sc[k].per.ell.skip?'not planned':R.sc[k].per.ell.c+'/'+S.ellTarget+' min']:[])]),'* Today, still in progress.');
   if(R.ck.length)tbl('CPM machine',['Date','Hours','Flex (degrees)'],R.ck.map(([k,c])=>[md(k),String(+c.hrs.toFixed(1)),String(c.deg??'-')]));
   if(R.ice.length)tbl('Ice',['Date','Game Ready (min)','Ice pack (min)','Sessions'],R.ice.map(([k,g,p,n])=>[md(k),String(g),String(p),String(n)]));
   head('How the numbers work');y+=8;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(60);
-  const txt=doc.splitTextToSize('100% means at least the minimum daily sets from the home program: '+EX.map(b=>{const e=E(b.id);return e.short.toLowerCase()+' '+e.daily[0]}).join(', ')+'. Each day\'s overall score is the average of the exercises, each capped at 100%. '+(S.cardioOn?CN()+' was added by the patient (not part of the PT program) and counts from '+fmtDate(S.ellFrom||SURGERY)+' with a goal of '+S.ellTarget+' minutes a day.':'')+' Weekly scores average the tracked days in that week. Pain is self-rated 0-10; swelling is self-rated none/mild/moderate/severe. Protein comes from foods the patient logged, some read from label photos. Everything here is logged by the patient in a home tracker app.',W-2*M);
+  const txt=doc.splitTextToSize('100% means at least the minimum daily sets from the home program: '+EX.map(b=>{const e=E(b.id);return e.short.toLowerCase()+' '+e.daily[0]}).join(', ')+'. Each day\'s overall score is the average of the exercises planned for that day, each capped at 100%; exercises the patient marked as not planned for a day don\'t count. '+(S.cardioOn?CN()+' was added by the patient (not part of the PT program) and counts from '+fmtDate(S.ellFrom||SURGERY)+' with a goal of '+S.ellTarget+' minutes a day.':'')+' Weekly scores average the tracked days in that week. Pain is self-rated 0-10; swelling is self-rated none/mild/moderate/severe. Protein comes from foods the patient logged, some read from label photos. Everything here is logged by the patient in a home tracker app.',W-2*M);
   need(txt.length*12);doc.text(txt,M,y);
   return doc.output('arraybuffer');
 }
@@ -723,7 +731,7 @@ function rSettings(){
 function progHTML(){const P=S.program||[];
   const n=(i,f,j,l)=>`<label>${l}<input type="number" inputmode="numeric" min="0" data-pi="${i}" data-pf="${f}" data-pj="${j}" value="${esc((P[i][f]||[])[j]??'')}"></label>`;
   return `<div class="card" id="progCard"><h2>Exercises <small>${P.length} in your program</small></h2>
-  ${P.map((e,i)=>`<details ${e._new?'open':''} style="border-top:1px solid var(--line)"><summary>${esc(e.short||e.name||'New exercise')} <span class="mut" style="font-weight:400;margin-left:6px">${rng(e.daily||[0,0])}×/day</span></summary>
+  ${P.map((e,i)=>`<details id="pe-${esc(e.id)}" ${e._new||progOpen==e.id?'open':''} style="border-top:1px solid var(--line)"><summary style="justify-content:space-between;gap:8px"><span>${esc(e.short||e.name||'New exercise')} <span class="mut" style="font-weight:400;margin-left:6px">${rng(e.daily||[0,0])}×/day</span></span><span style="color:var(--blue);font-weight:700">Edit</span></summary>
     <div class="g2"><label class="f full">Full name<input data-pi="${i}" data-pf="name" value="${esc(e.name||'')}" placeholder="e.g. Long sitting quad set"></label>
     <label class="f full">Short label<input data-pi="${i}" data-pf="short" value="${esc(e.short||'')}" placeholder="e.g. Quad sets"></label></div>
     <div class="exg">${n(i,'reps',0,'Reps min')}${n(i,'reps',1,'Reps max')}${n(i,'hold',0,'Hold min s')}${n(i,'hold',1,'Hold max s')}${n(i,'daily',0,'Times/day min')}${n(i,'daily',1,'Times/day max')}</div>
@@ -734,7 +742,7 @@ function progHTML(){const P=S.program||[];
   ${(S.joint||'knee')=='knee'&&!P.some(e=>STARTER.some(x=>x.id==e.id))?'<button data-act="progStarter">Add common knee exercises</button>':''}</div>
   <p class="mut" id="progMsg" aria-live="polite" style="margin-bottom:0">${esc(progMsg)}</p>
   <p class="mut" style="margin-bottom:0">Copy these from your PT's home-program sheet. Times per day decides how often each shows up on your schedule.</p></div>`}
-let progMsg='';
+let progMsg='',progOpen=null;
 async function scanSheet(files){progMsg='Reading your PT sheet… this can take a minute.';render();
   try{const s=await claude.use('sample');if(!s)throw {code:'not_granted'};
     const r=await s.json('These photos show a physical therapy home exercise program sheet. List every exercise on it. Copy what is printed; do not invent values. Reply with only JSON: {"exercises":[{"name": string, "short": string (2-3 word label), "repsMin": number|null, "repsMax": number|null, "holdMinSec": number|null, "holdMaxSec": number|null, "perDayMin": number|null, "perDayMax": number|null, "how": string (setup, movement and tip, summarized in your own words, 1-3 sentences)}]}. For ranges like "12-25" give min and max; for a single number give it as both.',{images:files.slice(0,5)});
@@ -762,17 +770,18 @@ function rSetup(){
   ${impBk?`<div class="alert" style="background:var(--blueb);color:var(--ink)">Restore the backup from ${esc(impBk.when)} (${impBk.n} days of logs)?<p><button class="pri" data-act="bkApply">Restore</button> <button data-act="bkCancel">Cancel</button></p></div>`:''}</div>`;
 }
 /* ---------- care: appointments, questions, milestones ---------- */
-function apptNextHTML(){const now=key(new Date()),up=(S.appts||[]).filter(a=>a.date>=now).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1)[0];if(!up||between(now,up.date)>7)return '';
+function apptNextHTML(){const now=key(new Date()),up=(S.appts||[]).filter(a=>a.date>=now&&!a.done).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1)[0];if(!up||between(now,up.date)>7)return '';
   return `<div class="next" style="background:var(--soft);margin-top:8px"><div><div class="mut">${up.date==now?'Today':between(now,up.date)==1?'Tomorrow':fmtShort(up.date)}${up.time?' · '+clock(hm(up.time)):''}</div><div class="t" style="color:var(--ink);font-size:18px">${esc(up.type)}${up.where?' · '+esc(up.where):''}</div></div><button data-act="tab" data-v="visits">Details</button></div>`}
-function apptHTML(){const now=key(new Date()),L=(S.appts||[]).map((a,i)=>({...a,i})).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1),up=L.filter(a=>a.date>=now),past=L.filter(a=>a.date<now).reverse(),F=apptForm;
-  const row=a=>`<li style="align-items:flex-start"><span><b>${fmtShort(a.date)}${a.time?', '+clock(hm(a.time)):''}</b> · ${esc(a.type)}${a.where?'<br><span class="mut">'+esc(a.where)+'</span>':''}${a.notes?'<br><span class="mut">'+esc(a.notes)+'</span>':''}</span><button data-act="apEdit" data-i="${a.i}">Edit</button></li>`;
-  return `<div class="card"><h2>Appointments <small>${up.length} upcoming</small></h2>
+function apptHTML(){const now=key(new Date()),L=(S.appts||[]).map((a,i)=>({...a,i})).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1),up=L.filter(a=>a.date>=now&&!a.done),past=L.filter(a=>a.date<now||a.done).reverse(),F=apptForm;
+  const row=a=>`<li style="align-items:flex-start"><span style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-apdone="${a.i}" ${a.done?'checked':''} ${a.date>today?'disabled':''} aria-label="Completed" style="margin-top:3px;flex:none"><span><b>${fmtShort(a.date)}${a.time?', '+clock(hm(a.time)):''}</b> · ${esc(a.type)}${a.done?' <span style="color:var(--ok);font-weight:700">✓ Done</span>':a.date<today?' <span style="color:var(--coral)">not marked done</span>':''}${a.where?'<br><span class="mut">'+esc(a.where)+'</span>':''}${a.notes?'<br><span class="mut">'+esc(a.notes)+'</span>':''}</span></span><button data-act="apEdit" data-i="${a.i}" style="flex:none">Edit</button></li>`;
+  return `<div class="card" id="apCard"><h2>Appointments <small>${up.length} upcoming</small></h2>
+  <p class="mut" style="margin-top:0">Tick an appointment when it's done to log it as a visit, then add length, flex or notes.</p>
   ${up.length?`<ul class="list" style="margin-top:0">${up.map(row).join('')}</ul>`:'<p class="mut" style="margin-top:0">No upcoming appointments.</p>'}
   ${F?`<div class="g2" style="margin-top:10px"><label class="f">Date<input id="ap-date" type="date" value="${esc(F.date||'')}"></label><label class="f">Time<input id="ap-time" type="time" value="${esc(F.time||'')}"></label>
-  <label class="f">Type<select id="ap-type">${APPT_T.map(t=>`<option ${F.type==t?'selected':''}>${t}</option>`).join('')}</select></label><label class="f">Where / who<input id="ap-where" value="${esc(F.where||'')}"></label>
+  <label class="f">Type<select id="ap-type">${[...new Set([...vtypes(),...(F.type?[F.type]:[])])].map(t=>`<option ${F.type==t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label class="f">Where / who<input id="ap-where" value="${esc(F.where||'')}"></label>
   <label class="f full">Notes<input id="ap-notes" value="${esc(F.notes||'')}" placeholder="e.g. bring medicine list"></label></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pri" data-act="apSave" style="flex:1">Save</button>${F.i!=null?'<button data-act="apDel">Remove</button>':''}<button data-act="apCancel">Cancel</button></div>`:'<button data-act="apNew" style="margin-top:8px">＋ Add appointment</button>'}
-  ${past.length?`<details style="margin-top:6px"><summary>Past (${past.length})</summary><ul class="list">${past.map(row).join('')}</ul></details>`:''}</div>`}
+  ${past.length?`<details style="margin-top:6px" ${past.some(a=>!a.done)?'open':''}><summary>Past and completed (${past.length})</summary><ul class="list">${past.map(row).join('')}</ul></details>`:''}</div>`}
 function qHTML(){const Q=(S.qs||[]).map((q,i)=>({...q,i})),open=Q.filter(q=>!q.done),done=Q.filter(q=>q.done);
   const row=q=>`<li style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-qd="${q.i}" ${q.done?'checked':''} aria-label="Asked" style="margin-top:2px"><span style="flex:1">${esc(q.text)}</span><button data-act="qDel" data-i="${q.i}">Remove</button></div>${q.done?`<input data-qa="${q.i}" placeholder="What they said (optional)" value="${esc(q.ans||'')}" style="margin-top:6px">`:''}</li>`;
   return `<div class="card"><h2>Questions for your care team <small>${open.length} to ask</small></h2>
@@ -816,7 +825,7 @@ function closeTimer(){T=null;$('#timer').hidden=true;$('#timer').className='';sl
 function go(ph,sec){T.phase=ph;T.dur=sec;T.end=Date.now()+sec*1000;T.last=null;
   if(ph=='hold'){beep(880,250);buzz(200);say('Hold')}else if(ph=='rest'){beep(520,250);buzz([80,60,80]);say('Relax')}else if(ph=='ready')say('Get ready');paint()}
 function next(){if(T.phase=='ready'||T.phase=='rest')go('hold',T.hold);else if(T.phase=='hold'){if(T.rep>=T.reps)finish();else{T.rep++;T.rest>0?go('rest',T.rest):go('hold',T.hold)}}}
-function logSet(reps){const d=D();d.sets.push({ex:T.id,slot:T.slot,reps,hold:T.hold,at:Date.now()});saveDay()}
+function logSet(reps){const d=D();if(d.skip)d.skip=d.skip.filter(x=>x!==T.id);d.sets.push({ex:T.id,slot:T.slot,reps,hold:T.hold,at:Date.now()});saveDay()}
 function finish(){logSet(T.reps);T.phase='done';beep(660,180);setTimeout(()=>beep(990,400),220);buzz([200,100,200]);say('Set complete');sleepLock();paint()}
 function paint(){
   const e=E(T.id),el=$('#timer');el.className=T.phase;
@@ -864,9 +873,10 @@ document.addEventListener('click',ev=>{
   progDel:()=>{S.program=(S.program||[]).filter((_,j)=>j!==i);save('settings');applyProfile();render()},
   progStarter:()=>{S.program=[...(S.program||[]),...STARTER.filter(x=>!(S.program||[]).some(e=>e.id==x.id)).map(e=>({...e}))];progMsg='Added 5 common knee exercises. Change the numbers to match your PT\'s sheet, and remove any you weren\'t given.';save('settings');applyProfile();render()},
   apNew:()=>{apptForm={type:'Physical therapy',date:today};render()},
-  apEdit:()=>{apptForm={...(S.appts||[])[i],i};render()},
+  apEdit:()=>{apptForm={...(S.appts||[])[i],i};render();const el=$('#ap-date');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},
+  exEdit:()=>{progOpen=b.dataset.ex;view='settings';render();const el=$('#pe-'+b.dataset.ex);if(el)el.scrollIntoView({block:'start'})},
   apCancel:()=>{apptForm=null;render()},
-  apSave:()=>{const dt=$('#ap-date').value;if(!dt){$('#ap-date').focus();return}const o={date:dt,time:$('#ap-time').value,type:$('#ap-type').value,where:$('#ap-where').value.trim(),notes:$('#ap-notes').value.trim()};
+  apSave:()=>{const dt=$('#ap-date').value;if(!dt){$('#ap-date').focus();return}const prev=apptForm.i!=null?(S.appts||[])[apptForm.i]||{}:{};const o={...prev,id:prev.id||'a'+Date.now(),date:dt,time:$('#ap-time').value,type:$('#ap-type').value,where:$('#ap-where').value.trim(),notes:$('#ap-notes').value.trim()};delete o.i;
     const L=[...(S.appts||[])];if(apptForm.i!=null)L[apptForm.i]=o;else L.push(o);S.appts=L;apptForm=null;save('settings');render()},
   apDel:()=>{S.appts=(S.appts||[]).filter((_,j)=>j!==apptForm.i);apptForm=null;save('settings');render()},
   qAdd:()=>{const t=$('#qIn').value.trim();if(!t)return;S.qs=[...(S.qs||[]),{text:t,done:false}];save('settings');render()},
@@ -927,7 +937,7 @@ document.addEventListener('click',ev=>{
   medTimeDel:()=>{medForm.times.splice(+b.dataset.k,1);render()},
   medSave:()=>{const F=medForm||{},n=(F.name||'').trim();if(!n){$('#m-name').focus();return}
     const times=F.prn?[]:[...new Set((F.times||[]).filter(Boolean))].sort((x,y)=>tmin(x)-tmin(y));
-    const m={name:n,strength:(F.strength||'').trim(),dir:(F.dir||'').trim(),rx:!!F.rx,note:(F.note||'').trim(),prn:!!F.prn||!times.length,times,doses:String(F.doses||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)};
+    const m={...(F.i!=null?{active:F.active,stopped:F.stopped}:{}),name:n,strength:(F.strength||'').trim(),dir:(F.dir||'').trim(),rx:!!F.rx,note:(F.note||'').trim(),prn:!!F.prn||!times.length,times,doses:String(F.doses||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)};
     S.meds=[...(S.meds||[])];if(F.i!=null)S.meds[F.i]=m;else S.meds.push(m);save('settings');medForm=null;
     medMsg='Saved '+m.name+(m.prn&&!F.prn?' as "as needed", since no times were set':'')+'.';render()},
   medDel:()=>{if(medForm&&medForm.i!=null){S.meds=(S.meds||[]).filter((_,j)=>j!==medForm.i);save('settings')}medForm=null;medMsg='Removed. Past doses stay in your log.';render()},
@@ -948,7 +958,7 @@ document.addEventListener('click',ev=>{
   /* visits */
   ptSave:()=>{const k0=$('#ptDate').value,k=k0>=SURGERY&&k0<=today?k0:today,nv=id=>num($(id).value);let ty=$('#ptType').value;
     if(ty=='__new'){ty=$('#ptNewType').value.trim();if(!ty){$('#ptNewType').focus();return}if(!vtypes().includes(ty))S.vtypes=[...(S.vtypes||[]),ty];save('settings')}
-    const v={type:ty,mins:nv('#ptMins'),flex:nv('#ptFlex'),ext:nv('#ptExt'),note:$('#ptNote').value.trim()};
+    const old=ptEdit?visitsOf(ptEdit.k)[ptEdit.i]||{}:{};const v={type:ty,mins:nv('#ptMins'),flex:nv('#ptFlex'),ext:nv('#ptExt'),note:$('#ptNote').value.trim(),...(old.appt?{appt:old.appt}:{})};
     if(ptEdit){const L=[...visitsOf(ptEdit.k)];if(ptEdit.k==k){L[ptEdit.i]=v;setVisits(k,L)}else{L.splice(ptEdit.i,1);setVisits(ptEdit.k,L);setVisits(k,[...visitsOf(k),v])}}
     else setVisits(k,[...visitsOf(k),v]);ptEdit=null;render()},
   ptEditBtn:()=>{ptEdit={k:b.dataset.k,i:+b.dataset.i};render();$('#ptForm').scrollIntoView({behavior:'smooth'})},
@@ -970,7 +980,13 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const t=ev.target,H=dayOf(hd);
-  if(t.id=='ptType'){const w=$('#ptNewWrap');if(w){w.hidden=t.value!='__new';if(!w.hidden)$('#ptNewType').focus()}}
+  if(t.dataset.medon!=null){const i=+t.dataset.medon;S.meds=(S.meds||[]).map((m,j)=>{if(j!==i)return m;const o={...m};if(t.checked){o.active=true;delete o.stopped}else{o.active=false;o.stopped=today}return o});save('settings');render()}
+  else if(t.dataset.plan){const d=D(),id=t.dataset.plan;d.skip=(d.skip||[]).filter(x=>x!==id);if(!t.checked)d.skip.push(id);saveDay();render()}
+  else if(t.dataset.apdone!=null){const i=+t.dataset.apdone,L=[...(S.appts||[])],a={...L[i]};a.id=a.id||'a'+Date.now()+i;
+    if(t.checked){a.done=true;const k=a.date>today?today:a.date<SURGERY?SURGERY:a.date,V=[...visitsOf(k)];let j=V.findIndex(v=>v.appt==a.id);if(j<0){V.push({type:apType(a.type),mins:null,flex:null,ext:null,note:[a.where,a.notes].filter(Boolean).join(' · '),appt:a.id});j=V.length-1;setVisits(k,V)}
+      L[i]=a;S.appts=L;save('settings');ptEdit={k,i:j};render();const el=$('#ptForm');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
+    else{a.done=false;L[i]=a;S.appts=L;save('settings');Object.keys(days).forEach(k=>{const V=visitsOf(k);if(V.some(v=>v.appt==a.id))setVisits(k,V.filter(v=>v.appt!=a.id))});render()}}
+  else if(t.id=='ptType'){const w=$('#ptNewWrap');if(w){w.hidden=t.value!='__new';if(!w.hidden)$('#ptNewType').focus()}}
   else if(t.id=='degIn'){const d=D();d.deg=t.value===''?null:+t.value;saveDay()}
   else if(t.id=='hdIn'&&t.value){hd=t.value<SURGERY?SURGERY:t.value>today?today:t.value;food=null;foodMsg='';render()}
   else if(t.id=='swInch'){const s=H.swell||(H.swell={});s.inch=num(t.value);saveK(hd)}
