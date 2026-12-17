@@ -221,6 +221,29 @@ const SW=['None','Mild','Moderate','Severe'];
 const AIDS=['Walker','Cane','Crutches','None'];
 const PCTX=['Resting','Before exercise','After exercise','After PT','Night'];
 const FOODF=[['cal','Calories',''],['pro','Protein','g'],['carb','Carbs','g'],['fat','Fat','g'],['fib','Fiber','g'],['sug','Sugar','g'],['sod','Sodium','mg']];
+const PREP_CATS=[['buy','Buy or borrow','2 to 4 weeks before'],['home','Set up your home','1 to 2 weeks before'],['help','Line up help','2 to 4 weeks before'],['med','Medical and paperwork','Starting now'],['bag','Bag and day before','The last few days']];
+const PREP0=[
+ ['buy','Walker (ask your care team which kind), and practice using it at home. Used ones from thrift stores or loan closets work; clean them well'],['buy','Cane or crutches for later in recovery'],['buy','Raised toilet seat or toilet safety frame'],['buy','Shower chair or tub transfer bench'],
+ ['buy','Reacher or grabber tool'],['buy','Long-handled shoehorn and sock aid'],['buy','Long-handled shower sponge, and a handheld shower head if you can'],['buy','Non-slip mat or strips for the tub or shower'],
+ ['buy','Ice packs (a few large gel packs), or a cold therapy machine if your surgeon suggests one'],['buy','Extra pillows or a leg elevation wedge (also handy for your back in bed and in the car)'],['buy','Loose shorts or pants that clear the incision, and non-skid shoes with backs'],
+ ['buy','Walker bag, basket or fanny pack to carry your phone and small things'],['buy','Night lights'],['buy','Stretching strap for leg exercises (ask your PT)'],['buy','Non-slip socks'],['buy','Freezer containers for meals you make ahead'],['buy','Protective underwear for the first days, if you think you might need it'],['buy','CPM machine, if your surgeon orders one (often rented; check what insurance covers)','knee'],
+ ['buy','Leg lifter and elastic shoelaces (often sold together as a hip kit)','hip'],
+ ['home','Clear walkways: pick up throw rugs, cords and clutter, and tape down carpet edges'],['home','Move everyday items to between waist and shoulder height'],
+ ['home','Set up a recovery spot: firm chair with arms, phone and charger, remote, water and medicines within reach'],['home','Plan to sleep and live on one floor if stairs will be hard, with a bathroom or commode on that floor'],
+ ['home','Install grab bars (anchored into studs, not towel racks) and check stair railings are secure'],['home','Put night lights in the bedroom, bathroom and hallway'],
+ ['home','Install the raised toilet seat and shower chair before surgery so they are ready'],['home','Clean the house, do the laundry and put fresh sheets on the bed'],
+ ['home','Stock up on easy food, toilet paper and toiletries'],['home','Cook and freeze some meals'],['home','Plan for pets and small children for the first few weeks'],['home','Make room beside the bed for the walker and any ice machine or CPM'],['home','Clear the nightstand for medicines, water and essentials'],['home','Set out clothes, nightwear and towels near the bed'],['home','Stock soft, easy foods, fiber-rich foods like prunes, and drinks for after surgery'],
+ ['help','Arrange for someone to stay with or check on you for the first 1 to 2 weeks'],['help','Line up rides home from the hospital and to PT and follow-up visits'],
+ ['help','Arrange help with yard work, pet care, errands and chores'],['help','Have mail and packages delivered to your door'],
+ ['med','Go to your pre-op appointment and any tests'],['med','Ask which medicines and supplements to stop before surgery, and when'],['med','Finish any dental work'],
+ ['med','Schedule outpatient PT and your follow-up visits'],['med','Sort out work leave or disability paperwork'],['med','Check what insurance covers for equipment and PT'],
+ ['med','Do any pre-surgery exercises your surgeon or PT gave you, including arm strength for using a walker'],['med','Pick up prescriptions and the over-the-counter medicines your surgeon recommends before surgery'],['med','Pick up any equipment ordered from the medical supplier'],['med','Ask about stool softeners, since pain medicines often cause constipation'],['med','Write down questions for your surgeon (add them under Questions on this tab)'],
+ ['med','Ask your surgeon which movements to avoid after surgery (hip precautions), if any','hip'],
+ ['bag','Pack ID, insurance card and a list of your medicines'],['bag','Pack phone, a long charging cable, glasses and something to pass the time'],
+ ['bag','Pack loose clothes, slip-on shoes and toiletries'],['bag',"Follow your surgeon's instructions on eating, drinking and showering before surgery"],['bag','Leave jewelry and valuables at home'],['bag','The day before, freeze water bottles to fill an ice machine, if you use one'],['bag','Bring a pillow, a blanket and snacks for the hospital'],['bag','Caregiver: pack food, headphones and a laptop or book for the wait']];
+const PREP0_V1=["Walker (ask your care team which kind), and practice using it at home. Used ones from thrift stores or loan closets work; clean them well","Extra pillows or a leg elevation wedge (also handy for your back in bed and in the car)","Walker (ask your care team which kind), and practice using it at home", "Cane or crutches for later in recovery", "Raised toilet seat or toilet safety frame", "Shower chair or tub transfer bench", "Reacher or grabber tool", "Long-handled shoehorn and sock aid", "Long-handled shower sponge, and a handheld shower head if you can", "Non-slip mat or strips for the tub or shower", "Ice packs (a few large gel packs), or a cold therapy machine if your surgeon suggests one", "Extra pillows for propping your leg", "Loose shorts or pants that clear the incision, and non-skid shoes with backs", "Walker bag, basket or fanny pack to carry your phone and small things", "Night lights", "Leg lifter and elastic shoelaces (often sold together as a hip kit)", "Clear walkways: pick up throw rugs, cords and clutter, and tape down carpet edges", "Move everyday items to between waist and shoulder height", "Set up a recovery spot: firm chair with arms, phone and charger, remote, water and medicines within reach", "Plan to sleep and live on one floor if stairs will be hard, with a bathroom or commode on that floor", "Install grab bars (anchored into studs, not towel racks) and check stair railings are secure", "Put night lights in the bedroom, bathroom and hallway", "Install the raised toilet seat and shower chair before surgery so they are ready", "Clean the house, do the laundry and put fresh sheets on the bed", "Stock up on easy food, toilet paper and toiletries", "Cook and freeze some meals", "Plan for pets and small children for the first few weeks", "Arrange for someone to stay with or check on you for the first 1 to 2 weeks", "Line up rides home from the hospital and to PT and follow-up visits", "Arrange help with yard work, pet care, errands and chores", "Have mail and packages delivered to your door", "Go to your pre-op appointment and any tests", "Ask which medicines and supplements to stop before surgery, and when", "Finish any dental work", "Schedule outpatient PT and your follow-up visits", "Sort out work leave or disability paperwork", "Check what insurance covers for equipment and PT", "Do any pre-surgery exercises your surgeon or PT gave you", "Write down questions for your surgeon (add them under Questions on this tab)", "Ask your surgeon which movements to avoid after surgery (hip precautions), if any", "Pack ID, insurance card and a list of your medicines", "Pack phone, a long charging cable, glasses and something to pass the time", "Pack loose clothes, slip-on shoes and toiletries", "Follow your surgeon's instructions on eating, drinking and showering before surgery", "Leave jewelry and valuables at home"];
+const prepDefaults=j=>PREP0.filter(x=>!x[2]||x[2]==j).map((x,n)=>({id:'p'+n,cat:x[0],text:x[1],done:false}));
+const MINK=()=>SURGERY<today?SURGERY:today;
 const PROC={knee:'Knee replacement',hip:'Hip replacement',other:'Joint surgery'};
 const MSL={common:['Home from the hospital','Staples or stitches out','First outpatient PT visit','Walking with a walker','Walking with a cane','Walking without an aid','Stairs, one foot per step'],
   knee:['Bending to 90°','Bending to 110°','Straightening fully (0°)'],hip:['Putting on socks and shoes on your own','Getting in and out of a car on your own'],end:['Driving again','Back to work']};
@@ -239,14 +262,12 @@ function buildSched(){const st=hm(S.start||'09:00'),en=Math.max(st+120,hm(S.end|
   EX.forEach(e=>{const d=Math.min(bl.length,+E(e.id).daily[0]||0);for(let j=0;j<d;j++){const b=bl[d==1?0:Math.round(j*(bl.length-1)/(d-1))];if(!b.ex.includes(e.id))b.ex.push(e.id)}});
   return [...items,...bl.filter(b=>b.ex.length)].sort((x,y)=>x.m-y.m)}
 function applyProfile(){SURGERY=S.surgery||key(new Date());PRIOR=S.prior||[];EX=(S.program||[]).filter(e=>e&&e.id);ICE={};if(S.iceGr)ICE.gr=(S.iceNames&&S.iceNames.gr)||'Cold therapy machine';ICE.pack=(S.iceNames&&S.iceNames.pack)||'Ice pack';SCHED=buildSched()}
-function migrate(){if(S.setup)return false;const has=Object.keys(days).some(k=>hasData(days[k]))||(S.meds||[]).length;if(!has)return false;
-  Object.assign(S,{setup:true,legacy:true,surgery:'2026-12-04',joint:'knee',cpmOn:true,cpmStart:S.cpmStart||'2026-12-07',iceGr:true,iceNames:{gr:'Game Ready',pack:'Ice pack'},cardioOn:true,cardioName:'Elliptical',ellFrom:S.ellFrom||'2026-12-12',ptClinic:S.ptClinic||'ATI Physical Therapy',ptName:S.ptName||'Bryan Cook',prior:[{date:'2026-12-07',hrs:2,deg:45},{date:'2026-12-08',hrs:3,deg:50}]});
-  S.program=STARTER.map(e=>({...e,...((S.ex||{})[e.id]||{})}));S.ex={};if(!(S.ms||[]).length)S.ms=msDefaults('knee');
-  [['2026-12-07',{mins:60,note:'First visit'}],['2026-12-10',{mins:60,flex:99}]].forEach(([k,p])=>{const d=dayOf(k);if(d.pt===undefined){d.pt=p;saveK(k)}});
-  save('settings');return true}
+function migrate(){if(S.setup)return false;const ks=Object.keys(days).filter(k=>hasData(days[k])).sort();if(!ks.length&&!(S.meds||[]).length)return false;
+  Object.assign(S,{setup:true,surgery:S.surgery||ks[0]||key(new Date()),joint:S.joint||'knee',cpmOn:ks.some(k=>(days[k].cpm||[]).length),cpmStart:S.cpmStart||ks[0]||'',cardioOn:ks.some(k=>(days[k].ell||[]).length)});
+  S.program=STARTER.map(e=>({...e,...((S.ex||{})[e.id]||{})}));S.ex={};if(!(S.ms||[]).length)S.ms=msDefaults(S.joint);save('settings');return true}
 
 let S=structuredClone(DEF),days={},today=key(new Date()),view='today',col=null,LS=null;
-let loaded=!HOSTED,apptForm=null,impBk=null,photos=[],viewPhoto=null,reminded={};
+let prepEdit=false;let loaded=!HOSTED,apptForm=null,impBk=null,photos=[],viewPhoto=null,reminded={};
 let T=null,hd=today,noteDraft='',noteTime='',iceOpen=false,ptEdit=null,painSel=null,painCtx='Resting',food=null,foodMsg='',canScan=null,walkAid='Walker';
 const E=id=>({...(EX.find(e=>e.id==id)||{id,name:'Removed exercise',short:'Removed exercise',reps:[0,0],hold:[0,0],daily:[0,0],how:''}),...((S.ex||{})[id]||{})});
 const dayOf=k=>days[k]||(days[k]={date:k,sets:[],cpm:[]});
@@ -370,7 +391,7 @@ function render(){
   const d=D(),pod=between(SURGERY,today);
   if(hd>today)hd=today;
   $('#hdate').textContent=fmtDate(today);
-  $('#htitle').textContent=!S.setup?'Joint Recovery':pod>0?'Day '+pod+' after surgery':pod==0?'Surgery day':'Joint Recovery';
+  $('#htitle').textContent=!S.setup?'Joint Recovery':pod>0?'Day '+pod+' after surgery':pod==0?'Surgery day':pod<0?(-pod==1?'Surgery tomorrow':(-pod)+' days to surgery'):'Joint Recovery';
   if(!S.setup){if(!loaded){['today','health','visits','progress','settings','setup'].forEach(v=>$('#v-'+v).hidden=v!='today');$('#v-today').innerHTML='<div class="card"><p class="mut">Loading your data…</p></div>';return}view='setup'}else if(view=='setup')view='today';
   $('.bnav').hidden=view=='setup';$('header .icon').hidden=view=='setup';
   document.querySelectorAll('.bnav button').forEach(b=>b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -394,9 +415,9 @@ function rToday(d){
   const nowM=new Date().getHours()*60+new Date().getMinutes(),nu=nextUp(d);
   const nowIdx=SCHED.findIndex((s,i)=>nowM<(SCHED[i+1]?SCHED[i+1].m+sh:1440)&&nowM>=s.m+sh-30);
   const iceTot=iceMin(d,'gr')+iceMin(d,'pack'),C=263.9;
-  if(!SCHED.length)return void($('#v-today').innerHTML=`${alertHTML(d)}<div class="card"><h2>Welcome</h2><p>Add your PT's exercises${S.cpmOn?'':' (and a CPM machine if you use one)'} in Settings and your day will fill in here.</p><button class="pri" data-act="tab" data-v="settings" data-go="prog">Set up exercises</button></div>${medNextHTML(d)?'<div class="card">'+medNextHTML(d)+'</div>':''}${apptNextHTML()?'<div class="card">'+apptNextHTML()+'</div>':''}`);
+  if(!SCHED.length)return void($('#v-today').innerHTML=`${alertHTML(d)}${prepBannerHTML()}<div class="card"><h2>Welcome</h2><p>Add your PT's exercises${S.cpmOn?'':' (and a CPM machine if you use one)'} in Settings and your day will fill in here.</p><button class="pri" data-act="tab" data-v="settings" data-go="prog">Set up exercises</button></div>${medNextHTML(d)?'<div class="card">'+medNextHTML(d)+'</div>':''}${apptNextHTML()?'<div class="card">'+apptNextHTML()+'</div>':''}`);
   const nuHTML=nu?`<div class="next"><div><div class="mut">Up next · ${clock(nu.m+sh)}</div><div class="t">${nu.cpm!=null?'CPM session '+(nu.cpm+1):nu.ex.filter(id=>planned(d,id)&&!slotDone(d,nu.k+'-'+id)).map(id=>esc(E(id).short)).join(', ')}</div></div>${nu.cpm!=null?`<button class="pri" data-act="cpmJump">Go to CPM</button>`:`<button class="pri" data-act="open" data-ex="${nu.ex.find(id=>planned(d,id)&&!slotDone(d,nu.k+'-'+id))}" data-slot="${nu.k}-${nu.ex.find(id=>planned(d,id)&&!slotDone(d,nu.k+'-'+id))}">Start</button>`}</div>`:`<div class="next"><div class="t">Everything on today's schedule is done.</div></div>`;
-  $('#v-today').innerHTML=`${alertHTML(d)}
+  $('#v-today').innerHTML=`${alertHTML(d)}${prepBannerHTML()}
   <div class="card"><div class="hero"><div class="hring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--soft)" stroke-width="10"/><circle cx="50" cy="50" r="42" fill="none" stroke="${sc.total>=1?'var(--ok)':'var(--blue)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-sc.total)).toFixed(1)}" transform="rotate(-90 50 50)"/></svg><b>${pc(sc.total)}</b></div>
   <div><div style="font-size:20px;font-weight:700;line-height:1.2">${sc.met} of ${sc.n} exercise goals met</div>
   <div class="pills">${S.cpmOn?`<span class="pill ${done>=n?'ok':''}">CPM ${done}/${n}</span>`:''}<span class="pill">Ice ${iceTot} min</span>${S.cardioOn?`<span class="pill ${ellMin(d)>=+S.ellTarget?'ok':''}">${esc(CN())} ${ellMin(d)}/${S.ellTarget} min</span>`:''}</div></div></div>${nuHTML}${medNextHTML(d)}${apptNextHTML()}</div>
@@ -425,7 +446,7 @@ function rToday(d){
   <details id="iceForm" ${iceOpen?'open':''}><summary>Add an ice session you didn't time</summary>
   <div class="g2"><label class="f">Type<select id="iceType">${Object.keys(ICE).map(t=>`<option value="${t}">${ICE[t]}</option>`).join('')}</select></label>
   <label class="f">Minutes<input id="iceMins" type="number" inputmode="numeric" min="1" value="${esc(S.iceLen)}"></label>
-  <label class="f">Date<input id="iceDate" type="date" min="${SURGERY}" max="${today}" value="${today}"></label>
+  <label class="f">Date<input id="iceDate" type="date" min="${MINK()}" max="${today}" value="${today}"></label>
   <label class="f">Start time (optional)<input id="iceTime" type="time"></label></div>
   <button class="pri" data-act="iceAdd" style="width:100%;margin-top:10px">Add ice session</button><p class="mut" id="iceMsg" aria-live="polite"></p></details></div>
 
@@ -447,7 +468,7 @@ function rHealth(){
   const F=food||{};
   $('#v-health').innerHTML=`
   <div class="card"><div class="dstrip"><button class="icon" data-act="hdPrev" aria-label="Previous day" ${hd<=SURGERY?'disabled':''}>‹</button>
-  <input id="hdIn" type="date" min="${SURGERY}" max="${today}" value="${hd}" aria-label="Day to log">
+  <input id="hdIn" type="date" min="${MINK()}" max="${today}" value="${hd}" aria-label="Day to log">
   <button class="icon" data-act="hdNext" aria-label="Next day" ${isT?'disabled':''}>›</button></div>
   <p class="mut" style="text-align:center;margin:6px 0 0">${isT?'Logging for today':'Logging for '+fmtDate(hd)+' · <button data-act="hdToday" style="min-height:36px">Back to today</button>'}</p></div>
   ${alertHTML(d)}
@@ -459,7 +480,7 @@ function rHealth(){
   ${canScan!==false?`<div style="margin-top:10px"><label for="gPics" class="${impBusy?'':'chip'}" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;background:var(--soft);border-radius:12px;cursor:pointer">${impBusy?'Reading…':'Import older days from screenshots'}</label><input id="gPics" type="file" accept="image/*" multiple hidden ${impBusy?'disabled':''}></div>
   <p class="mut" style="margin:6px 0 0">For nights before Garmin was connected: screenshot each night's sleep screen (and daily steps) in Garmin Connect, then pick them all here.</p>`:''}
   ${impMsg?`<p class="mut" aria-live="polite">${esc(impMsg)}</p>`:''}
-  ${imp?`<div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Sleep (h)</th><th>Steps</th><th></th></tr></thead><tbody>${imp.map((r,i)=>`<tr><td><input id="i-d-${i}" type="date" min="${SURGERY}" max="${today}" value="${esc(r.date)}" style="min-width:150px"></td><td><input id="i-h-${i}" type="number" inputmode="decimal" step="0.1" value="${esc(r.h??'')}" style="width:90px"></td><td><input id="i-s-${i}" type="number" inputmode="numeric" value="${esc(r.steps??'')}" style="width:100px"></td><td><button data-act="impDel" data-i="${i}" aria-label="Remove row">✕</button></td></tr>`).join('')}</tbody></table></div>
+  ${imp?`<div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Sleep (h)</th><th>Steps</th><th></th></tr></thead><tbody>${imp.map((r,i)=>`<tr><td><input id="i-d-${i}" type="date" min="${MINK()}" max="${today}" value="${esc(r.date)}" style="min-width:150px"></td><td><input id="i-h-${i}" type="number" inputmode="decimal" step="0.1" value="${esc(r.h??'')}" style="width:90px"></td><td><input id="i-s-${i}" type="number" inputmode="numeric" value="${esc(r.steps??'')}" style="width:100px"></td><td><button data-act="impDel" data-i="${i}" aria-label="Remove row">✕</button></td></tr>`).join('')}</tbody></table></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pri" data-act="impSave" style="flex:1">Save ${imp.length} day${imp.length==1?'':'s'}</button><button data-act="impCancel">Cancel</button></div>`:''}</div>`:''}
 
   <div class="card"><h2>Warning signs <small>check once a day</small></h2>
@@ -592,7 +613,7 @@ async function scanLabel(f){
 function rVisits(){
   const V=allVisits(),wf=V.filter(v=>v.flex!=null),last=wf.length?+wf[wf.length-1].flex:null,first=wf.length?+wf[0].flex:null,maxF=Math.max(120,...wf.map(v=>+v.flex));
   const e=ptEdit?(visitsOf(ptEdit.k)[ptEdit.i]||{}):{type:VT0[0]},fd=ptEdit?ptEdit.k:today,TY=vtypes(),cnt2={};V.forEach(v=>cnt2[v.type||'Visit']=(cnt2[v.type||'Visit']||0)+1);
-  $('#v-visits').innerHTML=`${apptHTML()}${qHTML()}<div class="card"><h2>Visits</h2>
+  $('#v-visits').innerHTML=`${between(SURGERY,today)<0?prepHTML():''}${apptHTML()}${qHTML()}${between(SURGERY,today)>=0?prepHTML():''}<div class="card"><h2>Visits</h2>
   <div class="stats"><div><span class="big2">${V.length}</span><span class="mut">Visits so far</span></div><div><span class="big2">${last!=null?last+'°':'—'}</span><span class="mut">Latest flex</span></div><div><span class="big2">${wf.length>1?(last-first>=0?'+':'')+(last-first)+'°':'—'}</span><span class="mut">Change in flex</span></div></div>
   ${V.length?`<div class="pills" style="margin-top:10px">${Object.entries(cnt2).map(([t,n])=>`<span class="pill">${esc(t)} ${n}</span>`).join('')}</div>`:''}</div>
   <div class="card"><h2>Flex at each visit</h2>
@@ -600,7 +621,7 @@ function rVisits(){
   <div class="card"><h2>${ptEdit?'Edit visit':'Log a visit'}</h2>
   <div id="ptForm" class="g2">
   <label class="f">Type<select id="ptType">${TY.map(t=>`<option ${e.type==t?'selected':''}>${esc(t)}</option>`).join('')}${e.type&&!TY.includes(e.type)?`<option selected>${esc(e.type)}</option>`:''}<option value="__new">＋ New type…</option></select></label>
-  <label class="f">Date<input id="ptDate" type="date" min="${SURGERY}" max="${today}" value="${fd}"></label>
+  <label class="f">Date<input id="ptDate" type="date" min="${MINK()}" max="${today}" value="${fd}"></label>
   <label class="f full" id="ptNewWrap" hidden>New visit type<input id="ptNewType" placeholder="e.g. Massage, Chiropractor"></label>
   <label class="f">Length (min)<input id="ptMins" type="number" inputmode="numeric" value="${esc(e.mins??60)}"></label>
   <label class="f">Flex (°, optional)<input id="ptFlex" type="number" inputmode="numeric" value="${esc(e.flex??'')}"></label>
@@ -648,7 +669,7 @@ function rProgress(){
   <div class="card"><h2>Each day by exercise <small>sets done / minimum</small></h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Overall</th>${EX.map(b=>`<th>${sh(b.id)}</th>`).join('')}${S.cardioOn?'<th>'+esc(CN())+'</th>':''}</tr></thead><tbody>${R.ks.slice().reverse().map(k=>`<tr><td>${md(k)}${k==today?'*':''}</td><td><b>${pc(R.sc[k].total)}</b></td>${EX.map(b=>{const p=R.sc[k].per[b.id];return p.skip?'<td class="mut">not planned</td>':`<td class="${p.p>=1?'hit':''}">${p.c}/${E(b.id).daily[0]}</td>`}).join('')}${!S.cardioOn?'':(()=>{const p=R.sc[k].per.ell;return !p?'<td>—</td>':p.skip?'<td class="mut">not planned</td>':`<td class="${p.p>=1?'hit':''}">${p.c}/${S.ellTarget} min</td>`})()}</tr>`).join('')}</tbody></table></div></div>`:''}
   ${R.hl.length?`<div class="card"><h2>Daily health check-in</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Pain avg (high)</th><th>Swelling</th><th>Walk</th><th>Sleep</th><th>Water</th><th>BMs</th><th>Doses</th><th>Protein</th><th>Warnings</th></tr></thead><tbody>${R.hl.slice().reverse().map(([k,h])=>`<tr><td>${md(k)}</td><td>${h.pa!=null?h.pa+' ('+h.pm+')':'—'}</td><td>${h.sw!=null?SW[h.sw]:'—'}${h.inch!=null?' · '+esc(h.inch)+' in':''}</td><td>${h.walk?h.walk+' min':'—'}${h.steps?' · '+h.steps.toLocaleString()+' steps':''}</td><td>${h.sleep!=null?esc(h.sleep)+' h':'—'}</td><td>${h.water||'—'}</td><td>${h.bm}</td><td>${h.meds||'—'}</td><td>${h.nfood?h.pro+' g':'—'}</td><td class="${h.warn.length?'warn':''}">${h.warn.length?h.warn.join(', '):'—'}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${R.ck.length?`<div class="card"><h2>CPM machine</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Hours</th><th>Flex</th></tr></thead><tbody>${R.ck.slice().reverse().map(([k,c])=>`<tr><td>${md(k)}</td><td>${+c.hrs.toFixed(1)}</td><td>${esc(c.deg??'—')}°<span class="fbar" style="width:${Math.round((+c.deg||0)/maxDeg*80)}px"></span></td></tr>`).join('')}</tbody></table></div></div>`:''}
-  ${R.ice.length?`<div class="card"><h2>Ice</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Game Ready</th><th>Ice pack</th><th>Sessions</th></tr></thead><tbody>${R.ice.slice().reverse().map(([k,g,p,n])=>`<tr><td>${md(k)}</td><td>${g} min</td><td>${p} min</td><td>${n}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+  ${R.ice.length?`<div class="card"><h2>Ice</h2><div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>${esc(ICE.gr||'Cold machine')}</th><th>Ice pack</th><th>Sessions</th></tr></thead><tbody>${R.ice.slice().reverse().map(([k,g,p,n])=>`<tr><td>${md(k)}</td><td>${g} min</td><td>${p} min</td><td>${n}</td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${msDoneHTML()}
   <div class="card"><h2>PDF for your therapist</h2>
   <label class="f">Name on the report (optional)<input id="patIn" data-s="patient" type="text" autocomplete="name" value="${esc(S.patient||'')}"></label>
@@ -690,7 +711,7 @@ function makePDF(){
   if(R.wk.length)tbl('Weekly completion (Monday to Sunday)',['Week of','Days','Overall',...names],R.wk.map(w=>[md(w.w),w.days.length,pc(w.total),...EX.map(b=>w.per[b.id]==null?'-':pc(w.per[b.id])),...(S.cardioOn?[w.per.ell==null?'-':pc(w.per.ell)]:[])]));
   if(R.ks.length)tbl('Each day by exercise (sets done / minimum sets)',['Date','Overall',...names],R.ks.map(k=>[md(k)+(k==today?'*':''),pc(R.sc[k].total),...EX.map(b=>R.sc[k].per[b.id].skip?'not planned':R.sc[k].per[b.id].c+'/'+E(b.id).daily[0]),...(S.cardioOn?[!R.sc[k].per.ell?'-':R.sc[k].per.ell.skip?'not planned':R.sc[k].per.ell.c+'/'+S.ellTarget+' min']:[])]),'* Today, still in progress.');
   if(R.ck.length)tbl('CPM machine',['Date','Hours','Flex (degrees)'],R.ck.map(([k,c])=>[md(k),String(+c.hrs.toFixed(1)),String(c.deg??'-')]));
-  if(R.ice.length)tbl('Ice',['Date','Game Ready (min)','Ice pack (min)','Sessions'],R.ice.map(([k,g,p,n])=>[md(k),String(g),String(p),String(n)]));
+  if(R.ice.length)tbl('Ice',['Date',(ICE.gr||'Cold machine')+' (min)','Ice pack (min)','Sessions'],R.ice.map(([k,g,p,n])=>[md(k),String(g),String(p),String(n)]));
   head('How the numbers work');y+=8;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(60);
   const txt=doc.splitTextToSize('100% means at least the minimum daily sets from the home program: '+EX.map(b=>{const e=E(b.id);return e.short.toLowerCase()+' '+e.daily[0]}).join(', ')+'. Each day\'s overall score is the average of the exercises planned for that day, each capped at 100%; exercises the patient marked as not planned for a day don\'t count. '+(S.cardioOn?CN()+' was added by the patient (not part of the PT program) and counts from '+fmtDate(S.ellFrom||SURGERY)+' with a goal of '+S.ellTarget+' minutes a day.':'')+' Weekly scores average the tracked days in that week. Pain is self-rated 0-10; swelling is self-rated none/mild/moderate/severe. Protein comes from foods the patient logged, some read from label photos. Everything here is logged by the patient in a home tracker app.',W-2*M);
   need(txt.length*12);doc.text(txt,M,y);
@@ -756,7 +777,7 @@ function rSetup(){
   $('#v-setup').innerHTML=`<div class="card"><h2 style="font-size:26px">Welcome</h2><p style="margin-top:0">A simple daily log for your joint replacement recovery: exercises with a hold timer, CPM and ice, medicines, pain, and a report for your therapist. ${HOSTED?'':'Everything stays on this phone. No account needed.'}</p></div>
   <div class="card"><h2>About your surgery</h2><div class="g2">
   <label class="f full">Your name (optional)<input id="su-name" autocomplete="name"></label>
-  <label class="f">Surgery date<input id="su-date" type="date" max="${t}" value="${esc(S.surgery||'')}"></label>
+  <label class="f">Surgery date<input id="su-date" type="date" value="${esc(S.surgery||'')}"></label>
   <label class="f">Procedure<select id="su-joint">${Object.entries(PROC).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
   <label class="f">Side<select id="su-side"><option value="">Not set</option><option>Left</option><option>Right</option><option>Both</option></select></label>
   <label class="f">Day starts<input id="su-start" type="time" value="09:00"></label></div></div>
@@ -787,9 +808,22 @@ function qHTML(){const Q=(S.qs||[]).map((q,i)=>({...q,i})),open=Q.filter(q=>!q.d
   return `<div class="card"><h2>Questions for your care team <small>${open.length} to ask</small></h2>
   <div style="display:flex;gap:8px"><input id="qIn" placeholder="e.g. When can I drive again?" aria-label="New question"><button class="pri" data-act="qAdd" style="flex:none">Add</button></div>
   <ul class="list">${open.map(row).join('')}</ul>${done.length?`<details><summary>Asked (${done.length})</summary><ul class="list">${done.map(row).join('')}</ul></details>`:''}</div>`}
+function confirmInline(b,msg){if(b.dataset.armed)return true;b.dataset.armed=1;b.dataset.orig=b.textContent;b.textContent=msg+' Tap again';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.orig}},4000);return false}
+function prepList(){if(!S.prep){S.prep=prepDefaults(S.joint||'knee');S.prepV=2;save('settings')}else if(S.prepV!==2){const old=new Set(PREP0_V1),have=new Set(S.prep.map(p=>p.text));prepDefaults(S.joint||'knee').forEach(p=>{if(!old.has(p.text)&&!have.has(p.text))S.prep.push({...p,id:'n'+p.id})});S.prepV=2;save('settings')}return S.prep}
+function prepHTML(){const P=prepList(),dn=P.filter(p=>p.done).length,pod=between(SURGERY,today),pre=pod<0;
+  const grp=PREP_CATS.map(([c,l,w])=>{const L=P.map((p,i)=>({...p,i})).filter(p=>p.cat==c);if(!L.length)return '';
+    return `<h3 style="margin:14px 0 2px;font-size:16px">${esc(l)} <small class="mut" style="font-weight:400">${esc(w)} · ${L.filter(p=>p.done).length}/${L.length}</small></h3><ul class="list" style="margin-top:0">${L.map(p=>`<li><label style="display:flex;gap:10px;align-items:flex-start;flex:1;cursor:pointer"><input type="checkbox" data-pd="${p.i}" ${p.done?'checked':''} style="margin-top:3px"><span style="${p.done?'text-decoration:line-through;color:var(--mut)':''}">${esc(p.text)}</span></label>${prepEdit?`<button data-act="prepDel" data-i="${p.i}" aria-label="Remove ${esc(p.text)}">Remove</button>`:''}</li>`).join('')}</ul>`}).join('');
+  const body=`<p class="mut" style="margin:4px 0 0">${pre?`<b style="color:var(--fg)">${-pod==1?'Surgery is tomorrow.':(-pod)+' days to surgery.'}</b> `:''}${dn} of ${P.length} done. A starting list from hospital prep guides; change it to fit your home and your surgeon's instructions.</p>
+  <div style="height:8px;background:var(--soft);border-radius:6px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${P.length?Math.round(dn/P.length*100):0}%;background:var(--ok)"></i></div>${grp}
+  <div class="g2" style="margin-top:12px"><label class="f full">Add your own item<input id="prepIn" placeholder="e.g. Move the recliner downstairs"></label>
+  <label class="f">Group<select id="prepCat">${PREP_CATS.map(([c,l])=>`<option value="${c}">${esc(l)}</option>`).join('')}</select></label><button class="pri" data-act="prepAdd" style="align-self:end">Add</button></div>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button data-act="prepEditT">${prepEdit?'Done removing':'Remove items'}</button>${P.some(p=>p.done)?'<button data-act="prepReset">Uncheck all</button>':''}<button data-act="prepRestore">Restore starter list</button></div>`;
+  return pre?`<div class="card" id="prepCard"><h2>Getting ready for surgery</h2>${body}</div>`:`<div class="card" id="prepCard"><details ${prepEdit?'open':''}><summary style="font-weight:700;font-size:18px">Pre-surgery checklist <small class="mut" style="font-weight:400">${dn} of ${P.length} done</small></summary>${body}</details></div>`}
+function prepBannerHTML(){const pod=between(SURGERY,today);if(pod>=0||!S.setup)return '';const P=prepList(),dn=P.filter(p=>p.done).length,nx=PREP_CATS.map(c=>P.find(p=>p.cat==c[0]&&!p.done)).find(Boolean);
+  return `<div class="card"><h2>${-pod==1?'Surgery is tomorrow':(-pod)+' days to surgery'}</h2><p class="mut" style="margin:4px 0 8px">${dn} of ${P.length} prep items done${nx?'. Next: '+esc(nx.text):'. All set.'}</p><button class="pri" data-act="tab" data-v="visits" data-go="prep">Open prep checklist</button></div>`}
 function msHTML(){const M=S.ms||[];
   return `<div class="card"><h2>Milestones <small>${M.filter(m=>m.date).length} of ${M.length}</small></h2><ul class="list" style="margin-top:0">${M.map((m,i)=>`<li><span>${m.date?'<b style="color:var(--ok)">✓</b> ':''}${esc(m.label)}${m.date?`<br><span class="mut">${fmtShort(m.date)} · day ${between(SURGERY,m.date)}</span>`:''}</span>
-  ${m.date?`<span style="display:flex;gap:6px;flex:none"><input type="date" data-ms="${i}" value="${m.date}" min="${SURGERY}" max="${today}" aria-label="Date reached" style="width:150px"><button data-act="msClear" data-i="${i}" aria-label="Not yet">✕</button></span>`:`<span style="display:flex;gap:6px;flex:none;align-items:end"><label class="f" style="font-size:13px">Pick date<input type="date" data-ms="${i}" min="${SURGERY}" max="${today}" aria-label="Date reached: ${esc(m.label)}" style="width:150px"></label><button data-act="msDone" data-i="${i}">Today</button></span>`}</li>`).join('')}</ul>
+  ${m.date?`<span style="display:flex;gap:6px;flex:none"><input type="date" data-ms="${i}" value="${m.date}" min="${MINK()}" max="${today}" aria-label="Date reached" style="width:150px"><button data-act="msClear" data-i="${i}" aria-label="Not yet">✕</button></span>`:`<span style="display:flex;gap:6px;flex:none;align-items:end"><label class="f" style="font-size:13px">Pick date<input type="date" data-ms="${i}" min="${MINK()}" max="${today}" aria-label="Date reached: ${esc(m.label)}" style="width:150px"></label><button data-act="msDone" data-i="${i}">Today</button></span>`}</li>`).join('')}</ul>
   <div style="display:flex;gap:8px;margin-top:8px"><input id="msIn" placeholder="Add your own milestone" aria-label="New milestone"><button data-act="msAdd" style="flex:none">Add</button></div></div>`}
 function msDoneHTML(){const M=(S.ms||[]).filter(m=>m.date).sort((a,b)=>a.date<b.date?-1:1);if(!M.length)return '';
   return `<div class="card"><h2>Milestones reached</h2><ul class="list" style="margin-top:0">${M.map(m=>`<li><span>${esc(m.label)}</span><span class="mut">${fmtShort(m.date)} · day ${between(SURGERY,m.date)}</span></li>`).join('')}</ul></div>`}
@@ -882,6 +916,11 @@ document.addEventListener('click',ev=>{
   qAdd:()=>{const t=$('#qIn').value.trim();if(!t)return;S.qs=[...(S.qs||[]),{text:t,done:false}];save('settings');render()},
   qDel:()=>{S.qs=(S.qs||[]).filter((_,j)=>j!==i);save('settings');render()},
   msDone:()=>{S.ms=(S.ms||[]).map((m,j)=>j==i?{...m,date:today}:m);save('settings');render()},
+  prepAdd:()=>{const t=$('#prepIn').value.trim();if(!t)return;prepList().push({id:'c'+Date.now(),cat:$('#prepCat').value,text:t,done:false});save('settings');render();const el=$('#prepCard');if(el)el.scrollIntoView({block:'end'})},
+  prepDel:()=>{S.prep=prepList().filter((_,j)=>j!==i);save('settings');render()},
+  prepEditT:()=>{prepEdit=!prepEdit;render()},
+  prepReset:()=>{if(!confirmInline(b,'Uncheck every item?'))return;S.prep=prepList().map(p=>({...p,done:false}));save('settings');render()},
+  prepRestore:()=>{if(!confirmInline(b,'Add back any starter items you removed?'))return;const P=prepList(),have=new Set(P.map(p=>p.text));prepDefaults(S.joint||'knee').forEach(p=>{if(!have.has(p.text))P.push({...p,id:'r'+Date.now()+p.id})});save('settings');render()},
   msClear:()=>{S.ms=(S.ms||[]).map((m,j)=>j==i?{...m,date:null}:m);save('settings');render()},
   msAdd:()=>{const t=$('#msIn').value.trim();if(!t)return;S.ms=[...(S.ms||[]),{id:'c'+Date.now(),label:t,date:null}];save('settings');render()},
   phView:()=>{viewPhoto=b.dataset.id;render()},
@@ -998,6 +1037,7 @@ document.addEventListener('change',ev=>{
   else if(t.dataset.s){const k=t.dataset.s;S[k]=t.type=='checkbox'?t.checked:t.type=='number'?(t.value===''?'':+t.value):t.value;if(k=='cardioOn'&&S.cardioOn&&!S.ellFrom)S.ellFrom=today;if(k=='cpmOn'&&S.cpmOn&&!S.cpmStart)S.cpmStart=today;save('settings');applyProfile();if(['cpmOn','iceGr','cardioOn','joint'].includes(k))render()}
   else if(t.dataset.sn){S.iceNames={...(S.iceNames||{}),[t.dataset.sn]:t.value.trim()};save('settings');applyProfile()}
   else if(t.dataset.pi!=null){const p=(S.program||[])[+t.dataset.pi];if(!p)return;const f=t.dataset.pf;if(t.dataset.pj!=null){const a=[...(p[f]||[0,0])];a[+t.dataset.pj]=Math.max(0,num(t.value)??0);if(a[0]>a[1])a[1-(+t.dataset.pj)]=a[+t.dataset.pj];p[f]=a}else p[f]=t.value.trim();if(f=='name'&&!p.short)p.short=p.name.slice(0,30);delete p._new;save('settings');applyProfile()}
+  else if(t.dataset.pd!=null){const P=prepList(),p=P[+t.dataset.pd];if(p){p.done=t.checked;save('settings');render()}}
   else if(t.dataset.qd!=null){S.qs=(S.qs||[]).map((q,j)=>j==+t.dataset.qd?{...q,done:t.checked}:q);save('settings');render()}
   else if(t.dataset.qa!=null){S.qs=(S.qs||[]).map((q,j)=>j==+t.dataset.qa?{...q,ans:t.value.trim()}:q);save('settings')}
   else if(t.dataset.ms!=null&&t.value){S.ms=(S.ms||[]).map((m,j)=>j==+t.dataset.ms?{...m,date:t.value}:m);save('settings');render()}
