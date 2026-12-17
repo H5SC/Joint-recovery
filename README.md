@@ -22,7 +22,7 @@ Joint Recovery is a log, not medical advice. Always follow your surgeon's and ph
 2. Add it to your home screen so it opens like an app and works offline:
    - iPhone or iPad (Safari): Share button, then **Add to Home Screen**.
    - Android (Chrome): the ⋮ menu, then **Add to Home screen** or **Install app**.
-3. Complete the **Welcome** setup: surgery date, knee or hip, side, what time your day starts, and whether you use a CPM machine or a cold therapy machine. Tap **Start**.
+3. Complete the **Welcome** setup: surgery date (it can be in the future), knee or hip, side, what time your day starts, and whether you use a CPM machine or a cold therapy machine. Tap **Start**.
 4. Edit the starter exercises to match your therapist's sheet. CPM details, extra cardio and your day's finish time are in Settings (gear icon).
 
 Always open the app from the same icon and browser. Your log is saved in that browser only.
@@ -65,13 +65,14 @@ Without the connector, you can attach Garmin Connect screenshots on the Health t
 | --- | --- |
 | Today | Daily schedule, exercise timer, CPM sessions, ice, extra cardio, notes |
 | Health | Pain, medicines, swelling, walking, sleep and steps, water and bowels, food, warning signs |
-| Care | Visits with knee flex, appointments, questions for your care team, milestones, incision photos |
+| Care | Pre-surgery checklist, visits with knee flex, appointments, questions for your care team, milestones, incision photos |
 | Progress | Daily and weekly completion, CPM and flex trends, PDF for your therapist |
 
 - **Plan today** checkboxes drop an exercise for the day; unchecked exercises don't count for or against that day.
 - A day is 100% when the minimum sets for each planned exercise are done.
 - Medicines are added in Settings with doses and times, and can be turned off when a prescription changes.
 - Ticking an appointment as done turns it into a logged visit.
+- **Pre-surgery checklist:** enter a future surgery date and the app counts down to surgery and shows a prep checklist (buy or borrow, home setup, help, medical and paperwork, bag and day before) at the top of the Care tab. After surgery it folds into a card on the Care tab. Items can be added, removed and restored.
 
 ## Privacy and backups
 
